@@ -1,0 +1,11 @@
+{% import "_ui.html" as ui %}
+{#- The picker submits its form on change (data-autosubmit, static/app.js; RD7). -#}
+<form method="get">
+  {% call ui.inline_field("Metric") %}<select name="metric" data-autosubmit>
+    <option value="">Pick a metric</option>
+    {% for m in metrics %}<option value="{{ m }}" {{ 'selected' if m == metric }}>{{ m }}</option>{% endfor %}
+  </select>{% endcall %}
+</form>
+{% if ts_error %}{% call ui.banner("danger", title="Timeseries could not be read") %}{% call ui.well() %}{{ ts_error }}{% endcall %}{% endcall %}
+{% elif truncated %}{% call ui.banner("warning", title="Row cap hit") %}The chart shows only the first rows of the result.{% endcall %}{% endif %}
+{% if ts_error %}{% elif figure %}{% call ui.card(title=metric) %}{{ figure | safe }}{% endcall %}{% elif metric %}{{ ui.empty_state("No data for this metric.") }}{% else %}{{ ui.empty_state("Pick a metric to draw its chart.") }}{% endif %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{#- A page route's 404 (errors.py): the page header, then one danger banner naming what was not
+    found, with the way back as its action (ui-refinement.md#results). -#}
+{% block content %}{{ ui.page_header("Not Found") }}
+{{ ui.banner("danger", title=detail, actions=ui.link_button("Back to Test Runs", "/")) }}
+{% endblock %}

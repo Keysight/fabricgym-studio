@@ -1,0 +1,16 @@
+{#- The content of an experiment page's ``#experiment-output`` (experiment.html;
+    ui-refinement.md#command-progress): the task panel of its running or last `experiment
+    run`, or, in the reply to a Run that was refused, the reason as a banner above it. task.js
+    updates a running panel in place and, when the run ends, fires ``experiment-changed``
+    (``done_event``), which redraws the page's header and body; the panel stays as it ended.
+    A page load never fires it, so it cannot loop. -#}
+{% import "_ui.html" as ui %}
+{% if error %}{% call ui.banner("danger") %}{{ error }}{% endcall %}{% endif %}
+{% if task %}
+{%- set footer -%}
+{%- if task.state == "failed" and task.reason == namespace_changed_reason -%}
+{%- call ui.banner("warning", title="Plugin namespace changed", live="off") -%}{{ namespace_changed_note }}{%- endcall -%}
+{%- endif -%}
+{%- endset -%}
+{{ ui.task_panel(task, footer=footer if footer | trim else none, done_event="experiment-changed", detail_command=("fabricgym " ~ argv) if argv else none, sticky=task.state == "running") }}
+{% endif %}

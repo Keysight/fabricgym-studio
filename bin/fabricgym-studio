@@ -1,0 +1,12 @@
+#!/bin/bash
+# Shorthand wrapper for `uv run fabricgym-studio`, from any directory.
+#
+#   bin/fabricgym-studio start -f      # the studio at http://127.0.0.1:8787
+#
+# The studio finds the FabricGym installation the usual way (FABRICGYM_BOOTSTRAP_DIR,
+# then the current directory, then ~/.fabricgym), so it serves the same
+# installation `fabricgym` would from where you run it.
+
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+
+exec uv run --project "$DIR" fabricgym-studio "$@"

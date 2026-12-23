@@ -1,0 +1,140 @@
+/* Secret values: same glyph width, shown as dots until clicked. */
+.lab-secret-hidden {
+  -webkit-text-security: disc;
+  cursor: pointer;
+}
+.lab-secret-shown {
+  cursor: pointer;
+  background: rgba(255, 200, 0, 0.18);
+}
+
+/* Pickers (pickers.js): a choice field's value is a chip, its ▾ opens the menu. Every colour
+   is one of the page's tokens (static/tokens.css), so both themes follow. */
+.lab-choice {
+  border: var(--hairline, 1px) solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+/* The ▾ is the click target: as large as the line allows, with room either side. */
+.lab-choice-caret {
+  color: var(--accent);
+  cursor: pointer;
+  margin-left: 2px;
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  font-size: 1.2em;
+}
+.lab-choice-caret:hover {
+  color: var(--accent-hover);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.lab-choice-menu {
+  min-width: 220px;
+  max-width: 480px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: var(--space-1) 0;
+  background: var(--surface-overlay);
+  color: var(--text);
+  border: var(--hairline, 1px) solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-floating);
+  font: var(--fs-small, 13px) / 1.5 var(--font-sans);
+  z-index: 50;
+}
+.lab-choice-list:focus {
+  outline: none;
+}
+.lab-choice-option.is-active {
+  background: var(--surface-hover);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.lab-choice-option {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: 2px var(--space-3) 2px var(--space-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lab-choice-option[aria-disabled="true"] {
+  cursor: default;
+}
+.lab-choice-option[aria-selected="true"] .lab-choice-value {
+  font-weight: var(--fw-semibold);
+}
+.lab-choice-tick {
+  width: 1em;
+  flex: none;
+  color: var(--accent);
+  text-align: center;
+}
+.lab-choice-value {
+  font-family: var(--font-mono);
+  font-size: var(--fs-code, 12px);
+}
+.lab-choice-hint,
+.lab-choice-note,
+.lab-choice-empty {
+  color: var(--text-muted);
+  font-size: var(--fs-caption, 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lab-choice-note,
+.lab-choice-empty {
+  padding: 2px var(--space-3);
+}
+.lab-choice-new {
+  border-top: var(--hairline, 1px) solid var(--border-subtle);
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+}
+.lab-choice-create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+}
+.lab-choice-create input {
+  flex: 1 1 140px;
+  font: inherit;
+  font-family: var(--font-mono);
+  color: var(--text);
+  background: var(--surface-raised);
+  border: var(--hairline, 1px) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 2px var(--space-2);
+}
+.lab-choice-create input:focus-visible,
+.lab-choice-button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.lab-choice-button {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-raised);
+  border: var(--hairline, 1px) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 2px var(--space-3);
+  cursor: pointer;
+}
+.lab-choice-button[type="submit"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.lab-choice-button:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+.lab-choice-said {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: var(--fs-caption, 12px);
+}
+.lab-choice-said:empty {
+  display: none;
+}

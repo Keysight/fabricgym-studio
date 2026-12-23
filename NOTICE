@@ -1,0 +1,11 @@
+FabricGym Studio (fabricgym-studio)
+Copyright 2025-2026 Keysight Technologies
+
+This product includes software developed at Keysight Technologies
+(https://www.keysight.com/).
+
+It bundles third-party software in fabricgym_studio/static/vendor/. Each
+component's licence is kept beside it; fabricgym_studio/static/vendor/VERSIONS.md
+lists the components and their versions, and
+fabricgym_studio/static/vendor/editor/THIRD_PARTY_LICENSES.txt covers the
+editor bundle.

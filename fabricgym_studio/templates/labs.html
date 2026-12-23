@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Labs{% endblock %}
+{% block content %}
+{#- Redrawn in place by Add Lab (ui-refinement.md#other-waits, #labs-list): the header (its
+    count), the list, its notes, the installation files the new lab may have created, and a
+    fresh Add Lab dialog, which takes the open one's place and so closes it. -#}
+<div id="labs-body" class="stack">
+{% if setup_error %}
+{{ ui.page_header("Labs") }}
+{% call ui.banner("danger", title="The Labs tab cannot work yet") %}
+  <p>{{ setup_error }}</p>
+  <p>{{ hint }}</p>
+{% endcall %}
+{% elif installation_only %}
+{{ ui.page_header("Labs") }}
+{% if ctx.version_warning %}{% call ui.banner("warning") %}{{ ctx.version_warning }}{% endcall %}{% endif %}
+{% include "_installation.html" %}
+{% else %}
+{%- set n = ctx.labs | rejectattr("is_workspace") | list | length -%}
+{%- set meta = n ~ (" lab" if n == 1 else " labs") ~ " · " ~ (ctx.workspace | home_short) -%}
+{%- if ctx.access.can("manage_labs") -%}
+{%- set add = ui.button("Add Lab", variant="primary", icon="plus", attrs={"id": "add-lab-open", "aria-haspopup": "dialog", "aria-controls": "add-lab-dialog", "data-open-dialog": "add-lab-dialog"}) -%}
+{%- else -%}
+{%- set add = ui.button("Add Lab", variant="primary", icon="plus", disabled=true, tip=read_only_add) -%}
+{%- endif -%}
+{{ ui.page_header("Labs", meta=meta, actions=add) }}
+{% if ctx.version_warning %}{% call ui.banner("warning") %}{{ ctx.version_warning }}{% endcall %}{% endif %}
+{% if ctx.labs_error %}
+{%- set open_file = ui.link_button("Open the Labs File", labs_href) if labs_href else none -%}
+{% call ui.banner("danger", title="The labs file cannot be used", actions=open_file) %}
+  <p>{{ ctx.labs_error }}</p>
+  <p>Only the Workspace lab is listed until it is fixed.</p>
+{% endcall %}
+{% endif %}
+{% if add_notes or add_failure %}
+{% call ui.banner("warning", title="Added, with a note") %}
+{%- for note in add_notes or [] %}<p>{{ note }}</p>{% endfor -%}
+{%- if add_failure %}<p><code>{{ add_failure[0] }}</code> failed:</p><pre class="command-output">{{ add_failure[1] }}</pre><p>The lab stays added; create its spec and site from its page.</p>{% endif -%}
+{% endcall %}
+{% endif %}
+{% include "_labs_list.html" %}
+{% include "_installation.html" %}
+{% if ctx.access.can("manage_labs") %}
+{#- Posted by htmx: success redraws #labs-body with a toast; a refusal redraws only the
+    field row, its error under the field, and the dialog stays open (lab_routes.
+    add_lab_route). Posted plainly (no script), the refusal's page draws the dialog open.
+    hx-disinherit keeps its hx-target and hx-select off the shape loader inside it, which
+    would otherwise swap the shapes partial into #labs-body and empty the page. -#}
+{%- set footer -%}
+{{ ui.button("Cancel", attrs={"data-close-dialog": ""}) }}{{ ui.button("Add Lab", variant="primary", type="submit", attrs={"id": "add-lab-submit"}) }}
+{%- endset -%}
+{%- set dialog_attrs = {"id": "add-lab-dialog", "data-modal": ""} -%}
+{%- if error %}{% set _ = dialog_attrs.update({"open": ""}) %}{% endif -%}
+<form id="add-lab" class="dialog-form" method="post" action="/labs" hx-post="/labs" hx-target="#labs-body" hx-select="#labs-body" hx-swap="outerHTML" hx-disinherit="*">
+{% call ui.dialog("Add Lab", icon="plus", width="lg", footer=footer, attrs=dialog_attrs) %}
+{% call ui.form_grid(stacked=true) %}
+{% call ui.form_row("Path of the new lab", for_id="add-lab-path", error=error, attrs={"id": "add-lab-row"},
+    help="Creates the directory and its fabric/ subdirectories, then lists it in the labs file. It refuses a path that already exists.") %}
+  <input type="text" id="add-lab-path" name="path" value="{{ typed }}" required
+    placeholder="a new directory, absolute or relative to the workspace"
+    aria-describedby="add-lab-path-{{ 'error' if error else 'help' }}"{% if error %} aria-invalid="true"{% endif %}>
+{% endcall %}
+<div id="add-lab-shape" hx-get="/partials/labs/shapes" hx-trigger="load" hx-swap="innerHTML"></div>
+{% endcall %}
+{% endcall %}
+</form>
+{% endif %}
+{% endif %}
+</div>
+{% endblock %}

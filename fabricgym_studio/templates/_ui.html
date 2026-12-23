@@ -1,0 +1,618 @@
+{#- Studio's primitive components (docs/designs/design-language.md#components). Import with
+    {% import "_ui.html" as ui %}. Macros read only globals (asset, effects, badge_for,
+    tone_icon, ui_id, task_display, toast_tones), never page context.
+
+    Every macro takes ``attrs``, a dict of plain-string attributes (an id, hx-*), rendered
+    with xmlattr; a ``class`` in it is added to the component's own, and a ``type`` replaces
+    a button's. On a button, an ``aria-describedby`` joins the tip's id and an ``aria-label``
+    replaces the computed name; each is written once. JSON never goes in
+    attrs: pass ``hx_vals`` as a dict, which is rendered single-quoted through tojson
+    (which escapes ') so the attribute survives any value. The CSS is the "Components"
+    section of static/app.css. -#}
+
+{#- Helpers. -#}
+
+{% macro _svg(name, label=none, size="md") -%}
+<svg class="icon icon-{{ size }}"{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}><use href="{{ asset['vendor/lucide/sprite.svg'] }}#{{ name }}"></use></svg>
+{%- endmacro %}
+
+{#- ``attrs`` less the keys the macro writes itself: class and type always, and ``drop``. -#}
+{% macro _attrs(attrs, drop=()) -%}
+{%- set skip = {"class": none, "type": none} -%}
+{%- for key in drop %}{% set _ = skip.update({key: none}) %}{% endfor -%}
+{{ dict(attrs, **skip) | xmlattr }}
+{%- endmacro %}
+
+{#- A live region's role, or none: ``live`` is "auto" (the component's own, ``role``) or
+    "off", for a partial that is polled, which must not announce every swap. -#}
+{% macro _live(live, role) -%}
+{%- if live != "off" %} role="{{ role }}"{% endif -%}
+{%- endmacro %}
+
+{% macro _hx(hx_vals) -%}
+{% if hx_vals is not none %} hx-vals='{{ hx_vals | tojson }}'{% endif %}
+{%- endmacro %}
+
+{#- A tooltip: a real element, never ::after content, which would join a control's
+    accessible name. Read as the control's description (role="tooltip", tied by
+    aria-describedby) unless ``described`` is false: a tip that repeats the name (an
+    icon-only label, a command's phrase) is drawn but hidden from assistive technology.
+    ``inside_name`` marks a described tip that sits inside the element it describes
+    aria-hidden, so it stays out of that element's name from content; aria-describedby
+    still reads it, as accname reads a referenced node whole. -#}
+{% macro _tip(tip, tip_id, described=true, inside_name=false) -%}
+<span class="tip"{% if described %} role="tooltip" id="{{ tip_id }}"{% if inside_name %} aria-hidden="true"{% endif %}{% else %} aria-hidden="true"{% endif %}>{{ tip }}</span>
+{%- endmacro %}
+
+{#- A focusable host whose tooltip is tied to it by aria-describedby: what a disabled
+    control's reason needs, since the control itself cannot take focus. Its name is the
+    control's alone and the tip its description, so the reason is read once. -#}
+{% macro _tipped(tip, cls=none) -%}
+{%- set tip_id = ui_id("tip") -%}
+<span class="tip-host{% if cls %} {{ cls }}{% endif %}" tabindex="0" aria-describedby="{{ tip_id }}">{{ caller() }}{{ _tip(tip, tip_id, inside_name=true) }}</span>
+{%- endmacro %}
+
+{% macro _spinner(size="md") -%}
+<span class="btn-spinner" aria-hidden="true">{{ icon("loader-circle", size=size) }}</span>
+{%- endmacro %}
+
+{#- A button. Its ``tip`` sits beside it in a .tip-host that opens it on hover and focus.
+    ``tip_is_name`` says the tip only repeats the name (an icon-only label, a command's
+    phrase): drawn, not read. Any other tip is a description, and a disabled control's
+    host takes focus itself (_tipped) so its reason can be heard. ``host_class`` joins the
+    tip host's class. -#}
+{% macro _control(cls, body, aria_label, type, attrs, hx_vals, disabled, tip, busy, tip_is_name=false, host_class=none) -%}
+{%- set described = tip and not tip_is_name -%}
+{%- set hosted = disabled and described -%}
+{%- set tip_id = ui_id("tip") if tip and not hosted else none -%}
+{%- set label = attrs["aria-label"] or aria_label -%}
+{%- set described_by = ([tip_id] if tip_id and described else []) + ([attrs["aria-describedby"]] if attrs["aria-describedby"] else []) -%}
+{%- set control -%}
+<button type="{{ attrs.type or type }}" class="{{ cls }}{% if busy %} is-busy{% endif %}{% if attrs.class %} {{ attrs.class }}{% endif %}"
+{%- if label %} aria-label="{{ label }}"{% endif %}
+{%- if described_by %} aria-describedby="{{ described_by | join(' ') }}"{% endif %}
+{%- if busy %} aria-busy="true"{% endif %}
+{%- if disabled %} disabled{% endif %}
+{{- _attrs(attrs, drop=("aria-label", "aria-describedby")) }}{{ _hx(hx_vals) }}>{{ body }}</button>
+{%- endset -%}
+{%- if hosted %}{% call _tipped(tip, host_class) %}{{ control }}{% endcall %}
+{%- elif tip %}<span class="tip-host{% if host_class %} {{ host_class }}{% endif %}">{{ control }}{{ _tip(tip, tip_id, described) }}</span>
+{%- else %}{{ control }}{% endif -%}
+{%- endmacro %}
+
+{#- Primitives. -#}
+
+{#- A Lucide icon from the sprite; decorative unless it has a ``label``. -#}
+{% macro icon(name, label=none, size="md") -%}
+{{ _svg(name, label, size) }}
+{%- endmacro %}
+
+{#- An icon that marks something with a note: ``label`` is its name and ``tip`` its
+    description, opened on hover and on focus (the host takes focus). ``tone`` colours
+    the icon: warning, danger, info. -#}
+{% macro icon_tip(name, label, tip, tone=none) -%}
+{%- set tip_id = ui_id("tip") -%}
+<span class="tip-host icon-tip{% if tone %} icon-tip-{{ tone }}{% endif %}" tabindex="0" role="img" aria-label="{{ label }}" aria-describedby="{{ tip_id }}">{{ _svg(name) }}{{ _tip(tip, tip_id) }}</span>
+{%- endmacro %}
+
+{#- Variants: primary, secondary, quiet, danger. Sizes: md (32 px), sm (28 px).
+    ``host_class`` is a class for the tip host, when there is one (a disabled button's
+    reason host is what takes the focus, so the gallery forces its focus there). ``wrap``
+    lets a long label wrap, left-aligned, the button growing from its size's height (a
+    file's issue list, whose labels are the issues). -#}
+{% macro button(label, variant="secondary", icon=none, type="button", size="md", attrs={}, hx_vals=none, disabled=false, tip=none, busy=false, icon_only=false, host_class=none, wrap=false) -%}
+{%- set cls -%}
+btn btn-{{ variant }} btn-{{ size }}{% if icon %} btn-has-icon{% endif %}{% if icon_only %} btn-icon-only{% endif %}{% if wrap %} btn-wrap{% endif %}
+{%- endset -%}
+{%- set body -%}
+{% if icon %}{{ _svg(icon, size=size) }}{% endif %}{{ _spinner(size) }}{% if not icon_only %}<span class="btn-label">{{ label }}</span>{% endif %}
+{%- endset -%}
+{{ _control(cls, body, label if icon_only else none, type, attrs, hx_vals, disabled, tip or (label if icon_only else none), busy, tip_is_name=not tip, host_class=host_class) }}
+{%- endmacro %}
+
+{#- A link drawn as a button, for actions that navigate: Raw, Download, Open Report.
+    Its icon and label are child elements, so a click handler reads e.currentTarget (or
+    e.target.closest(...)), never e.target. The same holds for every button macro. -#}
+{% macro link_button(label, href, variant="secondary", icon=none, size="md", attrs={}) -%}
+<a href="{{ href }}" class="btn btn-{{ variant }} btn-{{ size }}{% if icon %} btn-has-icon{% endif %}{% if attrs.class %} {{ attrs.class }}{% endif %}"{{ _attrs(attrs) }}>
+{%- if icon %}{{ _svg(icon, size=size) }}{% endif %}<span class="btn-label">{{ label }}</span></a>
+{%- endmacro %}
+
+{#- A lab command, its effect carried by colour, icon and phrase (#command-buttons).
+    Quiet (28 px, effect edge and tint) on the page; solid (32 px, effect fill) where the
+    command is launched. ``size`` "md" makes a quiet command 32 px, the height of the
+    fields beside it in a form row (the Create card). The phrase is always in the name and
+    the tip: a disabled or busy button's tip is the command and its phrase, then its reason
+    (why it is off, what it is doing), so the phrase is never read as the reason's: "Deploy:
+    changes the lab. Off while Build runs in this lab." ``phrase`` replaces the effect's own
+    for a command that keeps its level's colour and icon but says otherwise (Preview: the
+    local level, "writes nothing"). ``note`` is what an enabled button's tip adds after its
+    phrase, a consequence to know before pressing it (Build on a deployed pipeline: "Build:
+    writes a local file. Once rebuilt, ..."); a disabled or busy button says its reason
+    instead. -#}
+{% macro command_button(action, label, effect, strength="quiet", attrs={}, hx_vals=none, disabled=false, tip=none, attention=false, busy=false, show_phrase=none, size=none, phrase=none, note=none) -%}
+{%- set glyph, effect_phrase = effects[effect] -%}
+{%- set phrase = phrase or effect_phrase -%}
+{%- set show = (strength == "solid") if show_phrase is none else show_phrase -%}
+{%- set size = size or ("md" if strength == "solid" else "sm") -%}
+{%- set cls -%}
+btn command-btn command-{{ strength }} btn-{{ size }} btn-has-icon{% if attention %} has-attention{% endif %}
+{%- endset -%}
+{%- set body -%}
+{{ _svg(glyph, size=size) }}{{ _spinner(size) }}<span class="btn-label">{{ label }}</span>
+{%- if show %}<span class="command-phrase">{{ phrase }}</span>{% endif %}
+{%- if attention %}<span class="attention-dot" aria-hidden="true"></span>{% endif %}
+{%- endset -%}
+{%- set told = (disabled or busy) and tip -%}
+{%- set noted = not told and not disabled and not busy and note -%}
+{%- set said = (label ~ ": " ~ phrase ~ ". " ~ tip ~ ".") if told else ((label ~ ": " ~ phrase ~ ". " ~ note ~ ".") if noted else phrase) -%}
+{{ _control(cls, body, label ~ ": " ~ phrase, "button", dict(attrs, **{"data-action": action, "data-effect": effect}), hx_vals, disabled, said, busy, tip_is_name=not told and not noted) }}
+{%- endmacro %}
+
+{#- One muted line naming the effects present, in the fixed order. -#}
+{% macro effect_legend(effects_present) -%}
+<p class="effect-legend">
+{%- for effect in effects if effect in effects_present %}
+<span class="effect-legend-item" data-effect="{{ effect }}">{{ _svg(effects[effect][0]) }}{{ effects[effect][1] }}</span>
+{%- endfor -%}
+</p>
+{%- endmacro %}
+
+{#- A thing's state as words on a tint (#status). Nothing when the state has no badge,
+    except an empty element carrying ``id`` for out-of-band swaps. ``label`` replaces the
+    mapped words; tone and motion stay. A ``reason`` is shown beside it, or under it when
+    ``stacked``. The ``id`` and the attrs other than ``class`` go on the outermost element
+    (an hx-swap-oob needs the id's). -#}
+{% macro status_badge(kind, state, reason=none, id=none, attrs={}, label=none, stacked=false) -%}
+{%- set b = badge_for(kind, state) -%}
+{%- if b -%}
+{%- set badge -%}
+<span class="badge badge-{{ b.tone }}{% if attrs.class %} {{ attrs.class }}{% endif %}"{% if id and not reason %} id="{{ id }}"{% endif %}{% if not reason %}{{ _attrs(attrs) }}{% endif %}>
+{%- if b.motion == "spin" %}<span class="badge-spinner" aria-hidden="true">{{ icon("loader-circle", size="sm") }}</span>
+{%- else %}<span class="badge-dot{% if b.motion == 'pulse' %} is-pulsing{% endif %}" aria-hidden="true"></span>{% endif -%}
+{{ label or b.label }}</span>
+{%- endset -%}
+{%- if reason -%}
+<span class="badge-with-reason{% if stacked %} is-stacked{% endif %}"{% if id %} id="{{ id }}"{% endif %}{{ _attrs(attrs) }}>{{ badge }} <span class="badge-reason">{{ reason }}</span></span>
+{%- else %}{{ badge }}{% endif -%}
+{%- elif id -%}
+<span id="{{ id }}"{{ _attrs(attrs) }}></span>
+{%- endif -%}
+{%- endmacro %}
+
+{#- A fixed property of a thing: a neutral outline label. -#}
+{% macro tag(text, tip=none, attrs={}) -%}
+{%- set el %}<span class="tag{% if attrs.class %} {{ attrs.class }}{% endif %}"{{ _attrs(attrs) }}>{{ text }}</span>{% endset -%}
+{%- if tip %}{% call _tipped(tip) %}{{ el }}{% endcall %}
+{%- else %}{{ el }}{% endif -%}
+{%- endmacro %}
+
+{#- A reference to an object the user can open. With ``truncate`` a long label is cut
+    with an ellipsis at the chip's maximum width, its full text in a tip on hover and on
+    the link's focus. With ``wrap`` a long label breaks onto more lines inside its
+    container instead, all of it shown (compared runs, whose names often differ only at
+    their end). ``truncate`` wins when both are set: wrap is ignored. A truncated chip's
+    ``title`` is said in its one tip, after the label ("label · title"), and that tip is
+    the link's description; it has no native title, which would draw a second tip. -#}
+{% macro chip(label, href, title=none, meta=none, attrs={}, truncate=false, wrap=false) -%}
+{%- set tip_id = ui_id("tip") if truncate and title else none -%}
+{%- set link -%}
+<a class="chip{% if wrap and not truncate %} chip-wrap{% endif %}{% if attrs.class %} {{ attrs.class }}{% endif %}" href="{{ href }}"{% if title and not truncate %} title="{{ title }}"{% endif %}{% if tip_id %} aria-describedby="{{ tip_id }}"{% endif %}{{ _attrs(attrs) }}>
+{%- if truncate %}<span class="truncate">{{ label }}</span>{% else %}{{ label }}{% endif %}
+{%- if meta %} <span class="chip-meta">{{ meta }}</span>{% endif %}</a>
+{%- endset -%}
+{%- if tip_id %}<span class="tip-host truncate-host">{{ link }}{{ _tip(label ~ " · " ~ title, tip_id, inside_name=true) }}</span>
+{%- elif truncate %}<span class="tip-host truncate-host">{{ link }}{{ _tip(label, none, false) }}</span>
+{%- else %}{{ link }}{% endif -%}
+{%- endmacro %}
+
+{#- Text that may not fit: one line cut with an ellipsis where its container ends, the
+    full text in a tip on hover and on focus (the host takes focus, so a keyboard reaches
+    it). The text itself is whole in the page, so the tip is drawn, not read again.
+    With ``href`` the text is a link (``link_attrs`` on it; a file node's class), and the
+    link, not the host, takes the focus that opens the tip. A caller's content follows the
+    text inside the link (a file's draft mark); a decorative ``icon`` (small) leads it.
+    ``middle`` cuts a path in its middle: the last "/" segment stays whole and the part
+    before it takes the ellipsis, so the end that tells paths apart stays in view (a text
+    with no "/" past its first character is cut at its end). A ``tip`` other than the text
+    (a path before ~ stood for home) is said in the tip instead, and read as the
+    focusable element's description. -#}
+{% macro truncated(text, attrs={}, href=none, link_attrs={}, icon=none, middle=false, tip=none) -%}
+{%- set after %}{% if caller is defined %}{{ caller() }}{% endif %}{% endset -%}
+{%- set cut = text.rfind("/") if middle else -1 -%}
+{%- set described = tip is not none and tip != text -%}
+{%- set tip_id = ui_id("tip") if described else none -%}
+{%- set tied %}{% if described %} aria-describedby="{{ tip_id }}"{% endif %}{% endset -%}
+{%- set host_class = "tip-host truncate-host" ~ (" truncate-middle" if cut > 0 else "") ~ (" " ~ attrs.class if attrs.class else "") -%}
+{%- set body %}{% if cut > 0 %}<span class="truncate">{{ text[:cut] }}</span><span class="truncate-tail">{{ text[cut:] }}</span>{% else %}<span class="truncate">{{ text }}</span>{% endif %}{% endset -%}
+{%- set the_tip = _tip(tip, tip_id, inside_name=true) if described else _tip(text, none, false) -%}
+{%- if href -%}
+<span class="{{ host_class }}"{{ _attrs(attrs) }}><a href="{{ href }}" class="truncate-link{% if link_attrs.class %} {{ link_attrs.class }}{% endif %}"{{ tied }}{{ _attrs(link_attrs, drop=("href",)) }}>{% if icon %}{{ _svg(icon, size="sm") }}{% endif %}{{ body }}{{ after }}</a>{{ the_tip }}</span>
+{%- else -%}
+<span class="{{ host_class }}" tabindex="0"{{ tied }}{{ _attrs(attrs) }}>{{ body }}{{ after }}{{ the_tip }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{#- A file node (design-language.md#data; R-F2-7): the file-kind icon and the file's name
+    in monospace, a link cut where its row ends (truncated), on a --radius-md outline whose
+    edge is the file's origin: solid for a file the user writes (``origin`` "authored",
+    icon file-text), dashed for a generated one (icon file). file-pen is the effect's
+    icon, never a file's. The caller's content follows the name (a draft's mark). A
+    ``missing`` file is muted words with no edge and no icon. -#}
+{% macro file_node(name, href=none, origin="authored", missing=false) -%}
+{%- if missing -%}
+<span class="node missing">{{ name }}</span>
+{%- else -%}
+{%- set after %}{% if caller is defined %}{{ caller() }}{% endif %}{% endset -%}
+{%- call truncated(name, href=href, link_attrs={"class": "node " ~ origin}, icon="file" if origin == "generated" else "file-text") %}{{ after }}{% endcall -%}
+{%- endif -%}
+{%- endmacro %}
+
+{#- A message about the page or section that stays until resolved. Tones: info, success,
+    warning, danger. The body is the caller, if any; ``actions`` is pre-rendered. It is a
+    live region (alert for danger, else status) unless ``live`` is "off" (a polled partial). -#}
+{% macro banner(tone, title=none, actions=none, attrs={}, live="auto") -%}
+<div class="banner banner-{{ tone }}{% if attrs.class %} {{ attrs.class }}{% endif %}"{{ _live(live, 'alert' if tone == 'danger' else 'status') }}{{ _attrs(attrs) }}>
+{%- if tone_icon(tone) %}{{ _svg(tone_icon(tone)) }}{% endif -%}
+<div class="banner-body">
+{%- if title %}<p class="banner-title">{{ title }}</p>{% endif -%}
+{%- if caller is defined %}<div class="banner-text">{{ caller() }}</div>{% endif -%}
+</div>
+{%- if actions %}<div class="banner-actions">{{ actions }}</div>{% endif -%}
+</div>
+{%- endmacro %}
+
+{#- A one-line confirmation of an action whose result is not otherwise visible
+    (#messages): the tone's icon, the text and a Dismiss button. Tones success, info,
+    warning, never danger: a failure is never only a toast. A status that never takes
+    focus, unless ``live`` is "off" (a gallery specimen). -#}
+{% macro toast(tone, text="", attrs={}, live="auto") -%}
+<div class="toast toast-{{ tone }}{% if attrs.class %} {{ attrs.class }}{% endif %}" data-tone="{{ tone }}"{{ _live(live, 'status') }}{{ _attrs(attrs) }}>
+{{- _svg(tone_icon(tone)) }}<span class="toast-text" data-toast-text>{{ text }}</span>
+{{- button("Dismiss", variant="quiet", icon="x", icon_only=true, size="sm", attrs={"data-toast-dismiss": ""}) -}}
+</div>
+{%- endmacro %}
+
+{#- What static/app.js clones for a toast an HX-Trigger header fires
+    (fabricgym_studio/feedback.py): one toast per tone, its text left for the script to set,
+    so the script builds no markup. base.html draws it once. -#}
+{% macro toast_template() -%}
+<template id="toast-template">{% for tone in toast_tones %}{{ toast(tone) }}{% endfor %}</template>
+{%- endmacro %}
+
+{#- One object's content. ``actions`` is a pre-rendered right-hand group on the card's
+    header row, beside its title (a panel's Severity and Show SQL, ui-refinement.md#results):
+    quiet controls, one control height, wrapping under the title when the card is narrow.
+
+    With el="details" the card folds, and its header row is the summary, so the row stays
+    in view while folded (a report on a Reports tab): a disclosure chevron, ``title`` (which
+    may be pre-rendered markup: a report's title, id and verdict badge) and ``actions``. The
+    title is no heading there, as a summary is read as one control. The summary is named by
+    the title alone (aria-labelledby), not by the actions inside it; ``title_id`` is the
+    title's id, unique on the page (a report's, from its id), else one is made. Without a
+    ``title`` the caller supplies the summary. -#}
+{% macro card(el="section", title=none, flush=false, attrs={}, actions=none, title_id=none) -%}
+<{{ el }} class="card{% if flush %} card-flush{% endif %}{% if attrs.class %} {{ attrs.class }}{% endif %}"{{ _attrs(attrs) }}>
+{%- if title and el == "details" %}{% set tid = title_id or ui_id("card-title") %}<summary class="card-header" aria-labelledby="{{ tid }}">{{ _svg("chevron-right", size="sm") }}<span class="card-title" id="{{ tid }}">{{ title }}</span>
+{%- if actions %} <span class="card-actions">{{ actions }}</span>{% endif %}</summary>
+{%- elif title %}
+{%- if actions %}<div class="card-header"><h2 class="card-title">{{ title }}</h2><div class="card-actions">{{ actions }}</div></div>
+{%- else %}<h2 class="card-title">{{ title }}</h2>{% endif %}
+{%- endif -%}
+{{ caller() }}</{{ el }}>
+{%- endmacro %}
+
+{#- A region with nothing in it yet: what will appear, and the action that makes it. -#}
+{% macro empty_state(text, icon="inbox", action=none, attrs={}) -%}
+<div class="empty-state{% if attrs.class %} {{ attrs.class }}{% endif %}"{{ _attrs(attrs) }}>{{ _svg(icon) }}<p class="empty-text">{{ text }}</p>
+{%- if action %}<div class="empty-action">{{ action }}</div>{% endif -%}
+</div>
+{%- endmacro %}
+
+{#- Code, output or raw text, with an optional pre-rendered toolbar. ``attrs`` go on the
+    body (the pre). ``wrap`` wraps long lines instead of scrolling sideways; ``capped``
+    holds the body to the output height and scrolls it. Both are classes on the outer
+    .well, so a toolbar control can flip them. ``copy`` names a Copy for the toolbar
+    ("Copy Command"): the body's whole text goes to the clipboard, as a copyable's does
+    (static/app.js), with its inline "Copied" beside it. ``lead`` is a short label that leads
+    the toolbar on the left ("Runs"), its tools on the right. -#}
+{% macro well(attrs={}, toolbar=none, el="pre", wrap=false, capped=false, copy=none, lead=none) -%}
+<div class="well{% if wrap %} well-wrap{% endif %}{% if capped %} well-capped{% endif %}"{% if copy %} data-copy-host{% endif %}>
+{%- if toolbar or copy or lead %}<div class="well-toolbar">
+{%- if lead %}<span class="well-toolbar-lead well-label">{{ lead }}</span>{% endif -%}
+{%- if copy %}{{ inline_status("success", "Copied", attrs={"hidden": "", "data-copied": ""}) }}
+{{- inline_status("warning", "Copy isn't available here", attrs={"hidden": "", "data-copy-failed": ""}) }}
+{{- button(copy, variant="quiet", icon="copy", icon_only=true, size="sm", attrs={"data-copy": ""}) }}{% endif -%}
+{{ toolbar or "" }}</div>{% endif -%}
+<{{ el }} class="well-body{% if attrs.class %} {{ attrs.class }}{% endif %}"{% if copy %} data-copy-source{% endif %}{{ _attrs(attrs) }}>{{ caller() }}</{{ el }}></div>
+{%- endmacro %}
+
+{#- The shape of content that is loading. Shapes: text, badge, chart, rows. A badge
+    sits in running text (a cell, a heading), so it is a span. -#}
+{% macro skeleton(shape="text", lines=1, attrs={}) -%}
+{%- set el = "span" if shape == "badge" else "div" -%}
+<{{ el }} class="skeleton skeleton-{{ shape }}{% if attrs.class %} {{ attrs.class }}{% endif %}" aria-busy="true"{{ _attrs(attrs) }}>
+{%- for _ in range(lines if shape in ("text", "rows") else 1) %}<span class="skeleton-block" aria-hidden="true"></span>{% endfor -%}
+</{{ el }}>
+{%- endmacro %}
+
+{#- An icon and a few words in the tone's colour, beside a control or under a field. A
+    status live region unless ``live`` is "off" (a polled partial). -#}
+{% macro inline_status(tone, text, spin=false, attrs={}, live="auto") -%}
+<span class="inline-status inline-status-{{ tone }}{% if attrs.class %} {{ attrs.class }}{% endif %}"{{ _live(live, 'status') }}{{ _attrs(attrs) }}>
+{%- if spin %}<span class="inline-spinner" aria-hidden="true">{{ icon("loader-circle") }}</span>
+{%- elif tone_icon(tone) %}{{ _svg(tone_icon(tone)) }}{% endif -%}
+{{ text }}</span>
+{%- endmacro %}
+
+{#- ``text`` in monospace with a quiet icon-only Copy (``label`` names it: "Copy Path") and
+    an inline "Copied", which static/app.js shows for a moment once the text is on the
+    clipboard; on a page that cannot copy, the note says so. -#}
+{% macro copyable(text, label="Copy") -%}
+<span class="copyable" data-copy-host><code data-copy-source>{{ text }}</code>
+{{- _copy_controls(label) }}</span>
+{%- endmacro %}
+
+{#- A copyable's Copy and its two notes, for a host whose data-copy-source is elsewhere in
+    it (a page title). -#}
+{% macro _copy_controls(label) -%}
+{{ button(label, variant="quiet", icon="copy", icon_only=true, size="sm", attrs={"data-copy": ""}) -}}
+{{ inline_status("success", "Copied", attrs={"hidden": "", "data-copied": ""}) }}
+{{- inline_status("warning", "Copy isn't available here", attrs={"hidden": "", "data-copy-failed": ""}) }}
+{%- endmacro %}
+
+{#- Structure (docs/designs/design-language.md#shell, #alignment, #forms). -#}
+
+{#- The top of every page: breadcrumb (``crumbs``, ``(label, href)`` pairs; the last, the
+    current page, has href none and is plain text), a title row with the h1, its badge and
+    the page's actions, then one muted meta line. ``mono`` sets the title in monospace (run
+    ids). ``copy`` (RD4) is ui.copyable's Copy beside the title, copying it: true names it
+    "Copy", a string names it ("Copy Run Id"). The title is the copy's source, so it is
+    drawn once and the heading's name stays the title. ``focusable`` lets the script focus
+    the title (tabindex -1) when the control that had focus is redrawn away. The caller, if
+    any, holds what sits under the header: tabs, banners. -#}
+{% macro page_header(title, crumbs=[], badge=none, meta=none, actions=none, mono=false, focusable=false, copy=false) -%}
+<header class="page-header">
+{%- if crumbs %}<nav class="breadcrumb" aria-label="Breadcrumb"><ol>
+{%- for label, href in crumbs %}<li>{% if not loop.first %}<span class="breadcrumb-sep" aria-hidden="true">/</span>{% endif %}
+{%- if href %}<a href="{{ href }}">{{ label }}</a>{% else %}<span aria-current="page">{{ label }}</span>{% endif %}</li>
+{%- endfor %}</ol></nav>{% endif -%}
+<div class="page-title-row"{% if copy %} data-copy-host{% endif %}><h1 class="page-title{% if mono %} is-mono{% endif %}"{% if focusable %} tabindex="-1"{% endif %}{% if copy %} data-copy-source{% endif %}>{{ title }}</h1>
+{%- if copy %}<span class="page-copy">{{ _copy_controls(copy if copy is string else "Copy") }}</span>{% endif -%}
+{%- if badge %}<span class="page-badge">{{ badge }}</span>{% endif -%}
+{%- if actions %}<div class="page-actions">{{ actions }}</div>{% endif -%}
+</div>
+{%- if meta %}<p class="page-meta">{{ meta }}</p>{% endif -%}
+{%- if caller is defined %}<div class="page-header-below stack-sm">{{ caller() }}</div>{% endif -%}
+</header>
+{%- endmacro %}
+
+{#- A section's heading, with a "(3)" count and a right-aligned action. ``focusable``, as
+    for page_header, lets the script focus the heading (tabindex -1). -#}
+{% macro section_header(title, count=none, action=none, level=2, id=none, attrs={}, focusable=false, count_id=none) -%}
+<div class="section-header{% if attrs.class %} {{ attrs.class }}{% endif %}"{{ _attrs(attrs) }}><h{{ level }} class="section-title"{% if id %} id="{{ id }}"{% endif %}{% if focusable %} tabindex="-1"{% endif %}>{{ title }}
+{%- if count is not none %} <span class="section-count"{% if count_id %} id="{{ count_id }}"{% endif %}>({{ count }})</span>{% endif %}</h{{ level }}>
+{%- if action %}<div class="section-action">{{ action }}</div>{% endif -%}
+</div>
+{%- endmacro %}
+
+{#- Links to a page's views, ``(key, label, href)``, or ``(key, label, href, attrs)``; the
+    current one is aria-current. -#}
+{% macro tabs(items, current, label) -%}
+<nav class="page-tabs" aria-label="{{ label }}">
+{%- for item in items %}{% set key, text, href = item[0], item[1], item[2] %}{% set extra = item[3] if item | length > 3 else {} -%}
+<a class="tab{% if extra.class %} {{ extra.class }}{% endif %}" href="{{ href }}"{% if key == current %} aria-current="page"{% endif %}{{ _attrs(extra) }}>{{ text }}</a>{% endfor -%}
+</nav>
+{%- endmacro %}
+
+{#- One of two to four views of the same thing. Items are dicts {value, label, icon,
+    href, attrs, icon_only}. With ``href`` they are links (aria-current); without, buttons
+    with aria-pressed and data-value for the page's script. ``icon_only`` keeps ``label``
+    as the accessible name and draws it as a tip. -#}
+{% macro segmented(items, current, label, attrs={}) -%}
+<div class="segmented{% if attrs.class %} {{ attrs.class }}{% endif %}" role="group" aria-label="{{ label }}"{{ _attrs(attrs) }}>
+{%- for item in items %}
+{%- set on = item.value == current -%}
+{%- set extra = item.attrs or {} -%}
+{%- set cls %}segmented-item{% if item.icon_only %} is-icon-only{% endif %}{% if extra.class %} {{ extra.class }}{% endif %}{% endset -%}
+{%- set body %}{% if item.icon %}{{ _svg(item.icon) }}{% endif %}{% if not item.icon_only %}<span>{{ item.label }}</span>{% endif %}{% endset -%}
+{%- set control -%}
+{%- if item.href -%}
+<a class="{{ cls }}" href="{{ item.href }}"{% if on %} aria-current="page"{% endif %}{% if item.icon_only %} aria-label="{{ item.label }}"{% endif %}{{ _attrs(extra) }}>{{ body }}</a>
+{%- else -%}
+<button type="button" class="{{ cls }}" aria-pressed="{{ 'true' if on else 'false' }}" data-value="{{ item.value }}"{% if item.icon_only %} aria-label="{{ item.label }}"{% endif %}{{ _attrs(extra) }}>{{ body }}</button>
+{%- endif -%}
+{%- endset -%}
+{%- if item.icon_only %}<span class="tip-host">{{ control }}{{ _tip(item.label, none, false) }}</span>{% else %}{{ control }}{% endif -%}
+{%- endfor -%}
+</div>
+{%- endmacro %}
+
+{#- Label, field and action columns shared by every row inside (form_row, kv_list), so
+    separate forms line up (#alignment). ``stacked`` puts each label above its field, for a
+    form of one or two fields in a dialog (#forms). -#}
+{% macro form_grid(attrs={}, stacked=false) -%}
+<div class="form-grid{% if stacked %} is-stacked{% endif %}{% if attrs.class %} {{ attrs.class }}{% endif %}"{{ _attrs(attrs) }}>{{ caller() }}</div>
+{%- endmacro %}
+
+{#- One row of a form_grid: label, the caller's field(s), and a pre-rendered ``action``.
+    With el="form" the row is the form. Help sits under the field; an ``error`` replaces
+    it, with an icon and role="alert", and gives the row's fields a danger edge. With
+    ``for_id`` the help or error has id ``<for_id>-help`` / ``<for_id>-error`` for the
+    field's aria-describedby; ``help_id`` names the help instead, for a row with no one
+    field to label (several fields dividing the field column, each describing itself by
+    it). -#}
+{% macro form_row(label, for_id=none, help=none, error=none, action=none, el="div", attrs={}, help_id=none) -%}
+<{{ el }} class="form-row{% if error %} is-invalid{% endif %}{% if attrs.class %} {{ attrs.class }}{% endif %}"{{ _attrs(attrs) }}>
+{%- if for_id %}<label class="form-label" for="{{ for_id }}">{{ label }}</label>{% else %}<span class="form-label">{{ label }}</span>{% endif -%}
+<div class="form-field"><div class="form-controls">{{ caller() }}</div>
+{%- if error %}<p class="form-error" role="alert"{% if for_id %} id="{{ for_id }}-error"{% endif %}>{{ _svg("circle-x", size="sm") }}{{ error }}</p>
+{%- elif help %}<p class="form-help"{% if help_id or for_id %} id="{{ help_id or for_id ~ '-help' }}"{% endif %}>{{ help }}</p>{% endif -%}
+</div>
+{%- if action %}<div class="form-action">{{ action }}</div>{% endif -%}
+</{{ el }}>
+{%- endmacro %}
+
+{#- A select with its own small label inside its box, where several fields divide a
+    form row's field column (the Create card's Pipeline row: Spec and Site). The box is the
+    field the user sees (its edge, height, hover, ring), so the column has one left edge
+    whatever the labels' lengths; the select inside has none of its own. The label is the
+    select's one name; ``prefix`` leads it, visually hidden ("Pipeline Spec"). The caller is
+    the select. ``attrs`` go on the box (where the gallery forces its states). -#}
+{% macro inline_field(label, prefix=none, attrs={}) -%}
+<label class="inline-field{% if attrs.class %} {{ attrs.class }}{% endif %}"{{ _attrs(attrs) }}><span class="inline-field-label">
+{%- if prefix %}<span class="visually-hidden">{{ prefix }} </span>{% endif %}{{ label }}</span>
+{{- caller() }}</label>
+{%- endmacro %}
+
+{#- The bar over a table (ui-refinement.md#results): the caller's content is the left group
+    (filters), the pre-rendered ``trail`` the right-hand group, right-aligned (the table's
+    action, primary rightmost). Each group is one control height (32 px) and wraps within
+    itself; below 768 px the two groups stack, the trail under the lead. ``attrs`` go on the
+    bar. -#}
+{% macro toolbar(attrs={}, trail=none) -%}
+<div class="toolbar{% if attrs.class %} {{ attrs.class }}{% endif %}"{{ _attrs(attrs) }}><div class="toolbar-lead">{{ caller() }}</div>
+{%- if trail %}<div class="toolbar-trail">{{ trail }}</div>{% endif -%}
+</div>
+{%- endmacro %}
+
+{#- An on/off setting that applies as soon as it changes (design-language.md#forms): a
+    native checkbox read as a switch (role="switch"), so it keeps the checkbox's keyboard
+    (Space) and its change event, inside its visible label. The track and thumb are the
+    stylesheet's, drawn on the input itself, so the field focus ring is the input's.
+    ``attrs`` go on the input (a script's hook, disabled, a forced state). -#}
+{% macro switch(label, name=none, checked=false, attrs={}) -%}
+<label class="switch-field"><input type="checkbox" role="switch" class="switch{% if attrs.class %} {{ attrs.class }}{% endif %}"
+{%- if name %} name="{{ name }}"{% endif %}{% if checked %} checked{% endif %}{{ _attrs(attrs) }}><span class="switch-label">{{ label }}</span></label>
+{%- endmacro %}
+
+{#- ``(key, value)`` pairs, keys muted, on the form grid's columns. A value may be
+    pre-rendered markup. -#}
+{% macro kv_list(rows) -%}
+<dl class="kv-list">
+{%- for key, value in rows %}<dt>{{ key }}</dt><dd>{{ value }}</dd>{% endfor -%}
+</dl>
+{%- endmacro %}
+
+{#- Previous and next around "Page N of M". ``prev_attrs``/``next_attrs`` are the side's
+    button attributes (hx-get, ...); a side without them is a disabled button, so the
+    text never moves. ``prev_vals``/``next_vals`` are each side's hx-vals, as dicts. -#}
+{% macro pager(page, pages, prev_attrs=none, next_attrs=none, prev_vals=none, next_vals=none) -%}
+<nav class="pager" aria-label="Pages">
+{{- button("Previous page", variant="quiet", icon="chevron-left", icon_only=true, attrs=prev_attrs or {}, hx_vals=prev_vals if prev_attrs is not none else none, disabled=prev_attrs is none) -}}
+<span class="pager-text">Page {{ page }} of {{ pages }}</span>
+{{- button("Next page", variant="quiet", icon="chevron-right", icon_only=true, attrs=next_attrs or {}, hx_vals=next_vals if next_attrs is not none else none, disabled=next_attrs is none) -}}
+</nav>
+{%- endmacro %}
+
+{#- A sortable table's header cell (design-language.md#data): the th carries data-col
+    (``col``, the column's index) and aria-sort, which static/app.js sets on the sorted one;
+    inside, a button named by ``label`` sorts from the keyboard, with the sort icon after
+    the label. ``sub`` is a muted line under it, outside the button's name (a column's
+    type). ``attrs`` go on the th (a "num" class, an aria-sort drawn sorted). The table
+    takes class "sortable". -#}
+{% macro sort_header(label, col, sub=none, attrs={}) -%}
+<th data-col="{{ col }}"{% if attrs.class %} class="{{ attrs.class }}"{% endif %}{{ _attrs(attrs) }}><button type="button" class="sort-btn">{{ label }}<span class="sort-icon">{{ icon("arrow-up", size="sm") }}{{ icon("arrow-down", size="sm") }}</span></button>
+{%- if sub is not none %}<br><span class="muted">{{ sub }}</span>{% endif %}</th>
+{%- endmacro %}
+
+{#- A data table in its own scroll container, its header row in view while it scrolls.
+    The caller writes thead and tbody; numeric cells take class "num". ``dense`` rows
+    are 28 px (SQL results); ``nowrap`` keeps every cell on one line; ``multiline`` pads
+    cells that hold more than one line (the Labs list's name over its path). -#}
+{% macro table(attrs={}, dense=false, nowrap=false, multiline=false) -%}
+<div class="table-wrap"><table class="table{% if dense %} table-dense{% endif %}{% if nowrap %} table-nowrap{% endif %}{% if multiline %} table-multiline{% endif %}{% if attrs.class %} {{ attrs.class }}{% endif %}"{{ _attrs(attrs) }}>{{ caller() }}</table></div>
+{%- endmacro %}
+
+{#- A dialog: header (icon, title), a body that scrolls (the caller), and a footer of
+    right-aligned actions (pre-rendered) that stays in view. Widths sm, md, lg (480, 640,
+    880 px). ``band`` is an effect name: the header becomes that effect's solid band. The
+    footer carries .dialog-actions, which lab.js reads. Pass attrs={"open": ""} to draw
+    it open without script; lab.js opens real ones with showModal(). -#}
+{% macro dialog(title, icon=none, width="md", band=none, footer=none, attrs={}) -%}
+{%- set title_id = ui_id("dialog-title") -%}
+<dialog class="dialog dialog-{{ width }}{% if attrs.class %} {{ attrs.class }}{% endif %}" aria-labelledby="{{ title_id }}"{% if band %} data-effect="{{ band }}"{% endif %}{{ _attrs(attrs) }}>
+<header class="dialog-header{% if band %} is-band effect-{{ band }}{% endif %}">
+{%- if icon %}{{ _svg(icon) }}{% endif %}<h2 class="dialog-title" id="{{ title_id }}">{{ title }}</h2></header>
+<div class="dialog-body">{{ caller() }}</div>
+{%- if footer %}<footer class="dialog-footer dialog-actions">{{ footer }}</footer>{% endif -%}
+</dialog>
+{%- endmacro %}
+
+{#- Waiting and progress (docs/designs/design-language.md#progress). -#}
+
+{#- A task of 2 s or more (#task-panel), from a TaskView (fabricgym_studio/tasks.py): what
+    (icon, title), state (badge, elapsed time) and ``actions`` on one row, then the bar,
+    the step line, the output well when the task has output, and ``footer``. Every value
+    comes from ``task_display(view)``; static/task.js polls ``progress_url`` (every
+    ``poll`` seconds, default 1) and updates this markup in place: it never rebuilds the
+    bar, the step line or the well, and replaces the badge only when the state changes.
+    A live panel also carries the badge it ends with if its task is lost (a 404 or 410).
+    A view's ``output_cap`` is drawn as ``data-output-cap``, with the line a trimmed well
+    starts with (``data-output-trimmed``): the script keeps the live well under the cap.
+    The bar's fill is ``--task-fraction``, set by the script from ``data-fraction``, as a
+    template writes no style. An effect's icon (a lab command's) marks the title with
+    that effect, as the icon means it (#icons). ``sticky`` keeps the panel in view under
+    the top bar while its task runs; in a ``[data-sticky-host]`` (a box drawn for it alone,
+    lab.html's #command-output) the host is what sticks. Mount it as a block (a stack's child), never inline. ``bar_label`` names
+    the bar when it counts something the title does not say ("Reports rendered").
+    When the task ends the script swaps the server's ``final_url`` for the panel, or, with
+    ``final_target`` (a selector), into that element: for a panel drawn inside a partial
+    whose final form replaces the whole partial. ``detail_label`` names the well by what
+    it holds ("Failure" for a render's failure text). ``detail_command`` is the command
+    line that makes the output: it leads the well's header, with its own Copy. A live
+    panel with ``done_event`` has the script fire that event on the body when its task
+    ends, is replaced or is lost (a lab command's "lab-changed", which refreshes its
+    buttons). The final markup may carry ``data-task-announce`` on an element: the script
+    says that text politely once it is in place (a step the end offers). The title takes
+    focus from the script (tabindex -1) when the control focused before the redraw is gone. -#}
+{% macro task_panel(view, actions=none, footer=none, sticky=false, poll=none, bar_label=none, final_target=none, detail_label="Output", detail_command=none, done_event=none) -%}
+{%- set d = task_display(view) -%}
+{%- set title_id = ui_id("task-title") -%}
+{%- set detail_id = ui_id("task-detail") -%}
+{%- set open = view.state != "finished" -%}
+<section class="task-panel{% if sticky %} is-sticky{% endif %}" aria-labelledby="{{ title_id }}" data-task-id="{{ view.id }}" data-state="{{ view.state }}"
+{%- if view.progress_url and not view.done %} data-progress-url="{{ view.progress_url }}"{% if done_event %} data-done-event="{{ done_event }}"{% endif %}{% endif %}
+{%- if view.final_url and not view.done %} data-final-url="{{ view.final_url }}"{% if final_target %} data-final-target="{{ final_target }}"{% endif %}{% endif %}
+{%- if poll %} data-poll="{{ poll }}"{% endif %}
+{%- if view.started_at is not none %} data-started-at="{{ view.started_at }}"{% endif %} data-now="{{ view.now }}"
+{%- if view.position is not none %} data-position="{{ view.position }}"{% endif %}
+{%- if view.output_cap and view.detail is not none %} data-output-cap="{{ view.output_cap }}" data-output-trimmed="{{ task_trimmed_line }}"{% endif %}>
+<div class="task-head">
+{%- set effect = (effects | dictsort | selectattr("1.0", "equalto", view.icon) | map(attribute="0") | first) if view.icon else none -%}
+<div class="task-what"{% if effect %} data-effect="{{ effect }}"{% endif %}>{{ _svg(view.icon) }}<h3 class="block-title task-title" id="{{ title_id }}" tabindex="-1">{{ view.title }}</h3></div>
+<div class="task-state"><span class="task-badge" data-task-badge>{{ status_badge("task", view.state, reason=view.reason) }}</span>
+<span class="task-elapsed" data-task-elapsed>{{ d.elapsed }}</span>
+<span class="task-when" data-task-when>{{ d.when }}</span></div>
+{%- if actions or view.detail is not none %}<div class="task-actions">{{ actions or "" }}
+{%- if view.detail is not none %}{{ button("Hide Output" if open else "Show Output", variant="quiet", size="sm", attrs={"aria-expanded": "true" if open else "false", "aria-controls": detail_id, "data-task-toggle": "", "data-show-label": "Show Output", "data-hide-label": "Hide Output"}) }}{% endif -%}
+</div>{% endif %}
+</div>
+<div class="task-bar" role="progressbar" aria-label="{{ bar_label or view.title }}" data-task-bar data-mode="{{ d.bar.mode }}" data-fraction="{{ d.bar.fraction }}"
+{%- if d.bar.value is not none %} aria-valuenow="{{ d.bar.value }}" aria-valuemin="0" aria-valuemax="{{ d.bar.max }}"{% endif %}><span class="task-bar-fill"></span></div>
+<p class="task-step" data-task-step data-reconnecting="Reconnecting…">{{ d.step_line }}</p>
+{%- if view.progress_url and not view.done %}
+{#- What the panel shows if the studio no longer has the task: task.js ends it in place. #}
+<template data-task-lost>{{ status_badge("task", "unfinished", reason="the studio no longer has this task") }}</template>
+{%- if view.final_url %}
+{#- Shown by task.js when the task has ended here but its final panel could not be had. #}
+<p class="task-note" data-task-note hidden>Couldn't load the summary. Reload the page to see it.</p>
+{%- endif %}
+{%- endif %}
+{%- if view.detail is not none %}
+{%- set tools -%}
+{%- if detail_command %}<span class="well-toolbar-lead"><code class="well-command">{{ detail_command }}</code>
+{{- button("Copy Command", variant="quiet", icon="copy", icon_only=true, size="sm", attrs={"data-task-copy": "", "data-copy-text": detail_command}) }}</span>{% endif -%}
+{{ inline_status("success", "Copied", attrs={"hidden": "", "data-task-copied": ""}) }}
+{{ inline_status("warning", "Copy isn't available here", attrs={"hidden": "", "data-task-copy-failed": ""}) }}
+{{- button("Copy", variant="quiet", icon="copy", icon_only=true, size="sm", attrs={"data-task-copy": ""}) -}}
+{{- button("Wrap", variant="quiet", icon="wrap-text", icon_only=true, size="sm", attrs={"aria-pressed": "true", "data-task-wrap": ""}) -}}
+{{- button("Follow", variant="quiet", icon="arrow-down-to-line", icon_only=true, size="sm", attrs={"aria-pressed": "true", "data-task-follow": ""}) -}}
+{%- endset %}
+<div class="task-detail" id="{{ detail_id }}" data-task-detail{% if not open %} hidden{% endif %}>
+{%- call well(toolbar=tools, capped=true, wrap=true, attrs={"tabindex": "0", "aria-label": detail_label, "data-task-output": ""}) %}{{ view.detail }}{% endcall -%}
+</div>
+{%- endif %}
+{%- if footer %}<div class="task-footer">{{ footer }}</div>{% endif %}
+</section>
+{%- endmacro %}

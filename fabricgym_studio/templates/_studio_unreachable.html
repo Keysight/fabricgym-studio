@@ -1,0 +1,21 @@
+{#- The failure banners (ui-refinement.md#feedback): a request failed with no place to show
+    its error. ``failure`` is "unreachable" (no answer: a network error, a timeout) or
+    "error" (the studio answered with a server error on a request that swaps nothing, such
+    as a poll). base.html draws both hidden (#studio-unreachable, #studio-error) and
+    static/app.js shows one, clearing both on the next request that succeeds; the gallery
+    draws them as specimens. Takes ``failure``, ``unreachable_attrs`` and
+    ``unreachable_live`` (the banner's ``live``). -#}
+{% import "_ui.html" as ui -%}
+{%- set reload %}{{ ui.button("Reload Page", icon="refresh-cw", attrs={"data-reload-page": ""}) }}{% endset -%}
+{%- if failure == "error" -%}
+{%- call ui.banner("danger", title="The studio hit an error.", actions=reload, attrs=unreachable_attrs, live=unreachable_live) -%}
+A request in the background failed with a server error, so what it updates is out of date.
+Reload the page to try again; if it keeps failing, the studio's log says why (<code>fabricgym-studio status</code>
+shows where it is). This goes away once a request succeeds.
+{%- endcall %}
+{%- else -%}
+{%- call ui.banner("danger", title="The studio could not be reached.", actions=reload, attrs=unreachable_attrs, live=unreachable_live) -%}
+A request got no answer. Check that the studio is still running (<code>fabricgym-studio status</code>)
+and start it if it is not, then reload the page. This goes away once a request succeeds.
+{%- endcall %}
+{%- endif %}

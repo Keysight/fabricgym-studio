@@ -1,0 +1,13 @@
+{#- The labs, in a flush card (ui-refinement.md#labs-list): their table (_labs_table.html),
+    whose status cells the counts partial fills in where the page cannot tell. -#}
+{% import "_ui.html" as ui %}
+{% from "_labs_table.html" import labs_table %}
+{% call ui.card(flush=true, attrs={"class": "labs-card"}) %}
+{{ labs_table(ctx.labs, pipelines, early) }}
+{%- if ctx.labs | length == 1 and not ctx.labs_error %}
+{%- set action = ui.button("Add Lab", icon="plus", attrs={"aria-haspopup": "dialog", "aria-controls": "add-lab-dialog", "data-open-dialog": "add-lab-dialog"}) if ctx.access.can("manage_labs") else none -%}
+{{ ui.empty_state("Labs you add are listed here. A lab is a directory whose " ~ ctx.desc.lab_dir_subdir ~ "/ holds its specs, its sites and the files built from them.", icon="folder", action=action) }}
+{%- endif %}
+{% endcall %}
+{#- Fetches the counts once; their reply puts its own poller here (_labs_counts.html). -#}
+<div id="labs-counts-poll" hx-get="/partials/labs/counts" hx-trigger="load" hx-swap="none"></div>

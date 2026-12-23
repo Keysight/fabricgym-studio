@@ -1,0 +1,49 @@
+{% import "_ui.html" as ui %}
+{#- The reports area of a run's Reports tab, compare's Reports tab and an experiment's report
+    (ui-refinement.md#results). Findings are rendered into each report's page, so the switch
+    renders again (app.js, data-findings-toggle): it heads the area while rendering too. -#}
+{{ ui.section_header("Reports", action=ui.switch("Show findings", checked=show_findings, attrs={"data-findings-toggle": "", "data-url": url, "data-target": "#" ~ target})) }}
+{% set retry = ui.button("Retry", icon="refresh-cw", size="sm", attrs={"hx-post": url, "hx-target": "#" ~ target, "hx-swap": "innerHTML"}) %}
+{# Waiting, running or failed, the render is a task panel (ui-refinement.md#render-progress): its
+   controller polls the progress route every 2 s and, once the render ends, fetches this
+   partial again into the target, so the results (or the failure) replace the panel. A
+   cached render is never a panel. #}
+{% if task %}
+{{ ui.task_panel(task, actions=retry if task.state == "failed" else none, poll=2, bar_label="Reports rendered", final_target="#" ~ target, detail_label="Failure") }}
+{% else %}
+{% if not job.cached %}{% call ui.banner("warning", title="Shown, not kept", actions=retry) %}{% if job.outcomes | selectattr("status", "equalto", "error") | list %}A report failed.{% else %}A run is still in progress or changed while rendering.{% endif %}{% endcall %}{% endif %}
+{# Reports that apply (and failures, which are bugs) are each a card, folded until opened;
+   its header row (the summary) carries the title, id, verdict and Open Full Page, and the
+   body is the frame alone, whose page loads only when the card is first opened (app.js
+   copies data-src into src). The frame asks for embed=1, which loads Studio's own
+   plotly.js; Open Full Page gets the page as core wrote it, CDN and all. The reports that don't apply fold into one muted card below. #}
+{% for o in ordered if o.status != "refused" %}
+{%- set head -%}
+{{ o.title }} <span class="report-id">{{ o.id }}</span>
+{%- if o.verdict and o.verdict != "no_criteria" and not (o.verdict == "unevaluable" and o.id in no_criteria_ids) %} {{ ui.status_badge("verdict", o.verdict) }}{% endif %}
+{%- if o.status != "rendered" %} {{ ui.status_badge("task", "failed") }}{% endif %}
+{%- endset -%}
+{%- set full = ui.link_button("Open Full Page", "/compare/report/" ~ digest ~ "/" ~ o.html, variant="quiet", size="sm", icon="external-link", attrs={"target": "_blank", "rel": "noopener"}) if o.status == "rendered" else none -%}
+{% call ui.card(el="details", title=head, actions=full, title_id="report-" ~ (o.id | replace(".", "-") | replace(" ", "-")), attrs={"class": "report", "open": ""} if (first and o.id == first) else {"class": "report"}) %}
+  {%- if o.status == "rendered" %}
+  <iframe class="report-frame" sandbox="allow-scripts" {% if first and o.id == first %}src{% else %}data-src{% endif %}="/compare/report/{{ digest }}/{{ o.html }}?embed=1"></iframe>
+  {%- else %}
+  {% call ui.banner("danger", title="Report failed") %}<code>{{ o.error }}</code>{% endcall %}
+  {%- endif %}
+{% endcall %}
+{% else %}
+{{ ui.empty_state("No report applies to " ~ refers_to ~ ".") }}
+{% endfor %}
+{% set refused = job.outcomes | selectattr("status", "equalto", "refused") | list %}
+{% if refused %}
+{%- set head %}{% if refused | length == 1 %}1 report doesn't{% else %}{{ refused | length }} reports don't{% endif %} apply to {{ refers_to }}{% endset -%}
+{% call ui.card(el="details", title=head, title_id="reports-not-applying", attrs={"class": "muted"}) %}
+  {% for o in refused %}
+  <p><strong>{{ o.title }}</strong> <span class="report-id">{{ o.id }}</span></p>
+  <ul>{% for r in o.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+  {% set suggested = suggestions.get(o.id, []) %}
+  {% if suggested %}<p><a href="/compare/reports?runs={{ ([this_run] + suggested) | map('urlencode') | join(',') }}">Compare with {{ suggested | length }} suggested run{{ "s" if suggested | length != 1 }}</a></p>{% endif %}
+  {% endfor %}
+{% endcall %}
+{% endif %}
+{% endif %}

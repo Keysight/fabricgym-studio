@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Experiments · FabricGym results{% endblock %}
+{% block content %}
+{{ ui.page_header("Experiments", badge=ui.tag(methodology) if methodology else none,
+    meta="Runs grouped into the experiments they belong to, with the ones you created and have not run yet. Open one to choose which runs fill each slot and open its report over them.") }}
+{#- The experiments table in its flush card, or the card's empty state (ui-refinement.md#results).
+    Each row is a link to its experiment: app.js follows a click anywhere in it (RD3). -#}
+{% call ui.card(flush=true) %}
+{% if not rows %}
+{% if methodology %}{{ ui.empty_state("No experiment of " ~ methodology ~ " yet.", icon="search", action='<a href="/experiments">All experiments</a>' | safe) }}
+{% else %}{{ ui.empty_state("None of these runs belongs to an experiment, and no experiment has been created.") }}{% endif %}
+{% else %}
+{% call ui.table() %}
+  <thead><tr><th>Name</th><th>Methodology</th><th class="num">Runs</th><th class="num">Slots filled</th><th>Status</th><th>Started (UTC)</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr data-row-link>
+      <td><a href="{{ r.href }}" data-row-target>{{ r.name }}</a>{% if r.label != r.name %} <span class="muted">{{ r.label }}</span>{% endif %}</td>
+      <td>{{ r.methodology }}{% if not r.installed %} <span class="muted">(not installed)</span>{% endif %}</td>
+      <td class="num">{{ r.runs }}</td>
+      <td class="num">{{ r.filled }} of {{ r.slots }}</td>
+      <td>{{ ui.status_badge("experiment", r.status) }}</td>
+      <td class="timestamp">{{ r.start }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+{% endcall %}
+{% endif %}
+{% endcall %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{#- The Labs list's table (ui-refinement.md#labs-list): the name (the row's link, which
+    app.js follows on a click anywhere in the row) with its path under it (home as ~, cut
+    in its middle on one line, the whole path in its tip on hover and focus), the pipeline
+    count (``pipelines``, by lab id; none is a dash), and the status cell (``cells``, one per
+    lab in order; none while the counts partial has yet to tell). _labs_list.html draws it
+    in its card, and the gallery (design.html) with a lab in each status. -#}
+{% import "_ui.html" as ui %}
+{% from "_labs_status_cell.html" import status_cell %}
+{% macro labs_table(labs, pipelines, cells) -%}
+{% call ui.table(attrs={"class": "labs"}, multiline=true) %}
+  <thead><tr><th>Lab</th><th class="num">Pipelines</th><th>Status</th></tr></thead>
+  <tbody>
+    {%- for lab in labs %}
+    <tr data-row-link>
+      <td><a href="/labs/{{ lab.id }}" data-row-target>{{ lab.name }}</a><code class="lab-path">{{ ui.truncated(lab.root | home_short, middle=true, tip=lab.root | string) }}</code></td>
+      <td class="num">{% if pipelines[lab.id] is none %}<span class="muted">&ndash;</span>{% else %}{{ pipelines[lab.id] }}{% endif %}</td>
+      <td>{{ status_cell(lab.id if lab.problem_kind != "duplicate" else lab.id ~ "-row-" ~ loop.index, cells[loop.index0]) }}</td>
+    </tr>
+    {%- endfor %}
+  </tbody>
+{% endcall %}
+{%- endmacro %}

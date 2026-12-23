@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ entry.run_id }} · FabricGym results{% endblock %}
+{% block assets %}<script src="/static/plotly.min.js"></script>{% endblock %}
+{% block width %}{{ "full" if tab == "timeseries" else "" }}{% endblock %}
+{% block content %}
+{%- set meta -%}
+{% if header.name %}<span class="run-name">{{ header.name }}</span> · {% endif %}{{ header.duration_label }}: <span class="duration">{% if header.duration is not none %}{{ header.duration | duration }}{% else %}unknown{% endif %}</span>
+{%- endset -%}
+{% call ui.page_header(entry.run_id, badge=ui.status_badge("run", entry.state, reason=entry.reason), meta=meta, mono=true, copy="Copy Run Id") %}
+  {% if experiments %}<p class="experiments">{% for c in experiments %}{{ ui.chip(c.label, c.href, title=c.title, meta=c.runs ~ (" run" if c.runs == 1 else " runs"), truncate=true) }} {% endfor %}</p>{% endif %}
+{% endcall %}
+{% include "_plugin_banner.html" %}
+{%- set tab_items = [] -%}
+{%- for slug, label in tabs %}{% set _ = tab_items.append((slug, label, "/run/" ~ (entry.run_id | urlencode) ~ "/" ~ slug)) %}{% endfor -%}
+{{ ui.tabs(tab_items, tab, "Run views") }}
+{% if probe_error %}
+{% call ui.banner("danger", title="Telemetry could not be read") %}
+  <p>Panels that need it are hidden for this run. The query failed with:</p>
+  {% call ui.well() %}{{ probe_error }}{% endcall %}
+{% endcall %}
+{% endif %}
+{% if tab == "overview" %}{% include "_overview.html" %}
+{% elif tab == "timeseries" %}{% include "_timeseries.html" %}
+{% elif tab == "reports" %}{% include "_reports.html" %}
+{% elif tab == "files" %}{% if fv is defined %}{% include "_file_view.html" %}{% else %}{% include "_files.html" %}{% endif %}
+{% else %}
+  {#- The card's header row (title, Severity, Show SQL) is outside its polled body, so a
+      poll never redraws the picked severity away; the body reads it through hx-include. -#}
+  {% for p in panels %}
+  {% set url = "/partials/panel/" ~ p.id ~ "?runs=" ~ (entry.run_id | urlencode) ~ "&mode=run" %}
+  {% set body_id = "panel-" ~ slug(p.id) %}
+  {% set severity = "{severity:String}" in p.sql %}
+  {%- set actions -%}
+    {% if severity %}{% call ui.inline_field("Severity") %}<select name="severity" id="severity-{{ slug(p.id) }}" hx-get="{{ url }}" hx-target="#{{ body_id }}" hx-trigger="change" hx-swap="innerHTML">
+        <option value="">All</option>
+        {% for s in severities %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+      </select>{% endcall %}{% endif %}
+    {{- ui.link_button("Show SQL", sql_hrefs[p.id], variant="quiet", size="sm") }}
+  {%- endset %}
+  {#- A chart panel's body reserves the chart's height (is-chart); a table's loads as rows. -#}
+  {% set draws = p.id in charts %}
+  {% call ui.card(title=p.title, actions=actions) %}
+    <div id="{{ body_id }}" class="panel-body{% if draws %} is-chart{% endif %} stack-sm" data-panel-body hx-get="{{ url }}" hx-trigger="{{ 'revealed, every 5s' if poll else 'revealed' }}" hx-swap="innerHTML"
+      {%- if severity %} hx-include="#severity-{{ slug(p.id) }}"{% endif %}>{{ ui.skeleton("chart" if draws else "rows", lines=3) }}</div>
+  {% endcall %}
+  {% endfor %}
+{% endif %}
+{% endblock %}

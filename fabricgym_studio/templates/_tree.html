@@ -1,0 +1,11 @@
+{% macro tree(node) -%}
+{%- if node.kind in ("object", "array") -%}
+<details{% if node.open %} open{% endif %}><summary>{% if node.key is not none %}<span class="tok-key">{{ node.key }}</span>: {% endif %}{% set n = node.children | length %}{% if node.kind == "object" %}{ {{ n }} {{ "key" if n == 1 else "keys" }} }{% else %}[ {{ n }} {{ "item" if n == 1 else "items" }} ]{% endif %}</summary>
+{%- for child in node.children %}
+<div class="tree-child">{{ tree(child) }}</div>
+{%- endfor %}
+</details>
+{%- else -%}
+<div class="tree-leaf">{% if node.key is not none %}<span class="tok-key">{{ node.key }}</span>: {% endif %}{% if node.href %}<a class="tv-link" href="{{ node.href }}" title="{{ node.title }}">{{ node.text }}</a>{% else %}<span class="tv-{{ node.kind }}">{{ node.text }}</span>{% endif %}</div>
+{%- endif -%}
+{%- endmacro %}

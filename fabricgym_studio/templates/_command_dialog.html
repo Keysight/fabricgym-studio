@@ -1,0 +1,127 @@
+{#- The confirmation before a command that touches the lab:
+    the exact argument list the run will execute. The confirm button posts the form values with
+    ``confirmed``, the list's hash: the run rebuilds the list and refuses it if the hash differs,
+    in the command's effect colour, icon and phrase. Cleanup shows core's plan, refusals first;
+    Mark Destroyed (core's forget) shows what its plan says is left as it is.
+    The dialog element is the response's only top-level element: lab.js opens
+    ``#command-dialog``'s first dialog, and closes it on Cancel and on its footer's
+    ``[data-action]`` button. Focus starts on Cancel for a command that changes or tears
+    down the lab (docs/designs/design-language.md#dialogs). The anatomy is
+    ui-refinement.md#dialogs: the effect band, a body that scrolls (subject, command line,
+    the user's values, Cleanup's plan, in that order), and the footer in view. -#}
+{% import "_ui.html" as ui %}
+{#- Each node of a plan a sub-heading over its ordered steps: a tag and the summary, then the
+    step's commands in a well. Spaced by their containers (.stack-sm), not margins. -#}
+{% macro plan_nodes(plan) -%}
+{% for node_name, steps in plan.nodes %}
+<div class="plan-node stack-sm">
+  <h4 class="block-title">{{ node_name or "The whole deployment" }}</h4>
+  <ol class="plan-steps stack-sm">
+    {% for s in steps %}
+    <li class="stack-sm"><div class="plan-step">{{ ui.tag(s.action) }} {{ s.summary }}</div>
+      {%- if s.commands %}{% call ui.well(wrap=true) %}{{ s.commands | join("\n") }}{% endcall %}{% endif %}</li>
+    {% endfor %}
+  </ol>
+</div>
+{% endfor %}
+{%- endmacro %}
+{#- ``titles`` (lab_page_routes.ACTION_TITLES) names each action, as its task panel does. -#}
+{% if error or not prepared %}
+{%- set footer %}{{ ui.button("Close", attrs={"data-close-dialog": ""}) }}{% endset -%}
+{% call ui.dialog("The command cannot run", icon="circle-x", footer=footer, attrs={"class": "command-dialog"}) %}
+  {% call ui.banner("danger") %}{{ error }}{% endcall %}
+{% endcall %}
+{% else %}
+{%- set cmd = prepared.command -%}
+{%- set icon, phrase = effects[cmd.effect] -%}
+{%- set action = prepared.action -%}
+{%- set name = titles[action] ~ ((" " ~ prepared.label) if prepared.label else "") -%}
+{%- set cancel_attrs = {"data-close-dialog": ""} -%}
+{%- if cmd.effect in ("changes-lab", "tears-down") or action == "forget" %}{% set cancel_attrs = dict(cancel_attrs, autofocus="") %}{% endif -%}
+{%- set confirm_label = ("Destroy " ~ prepared.label) if action == "cleanup" else (("Mark " ~ prepared.label ~ " Destroyed") if action == "forget" else name) -%}
+{#- While a typed value is not yet in the command, lab.js shows the held twin in the ready
+    confirm's place: the same command, disabled, its reason a tip that takes focus. -#}
+{%- set footer -%}
+{{ ui.button("Cancel", attrs=cancel_attrs) }}
+{% if not (action == "cleanup" and plan_error) -%}
+<span class="confirm-slot" data-confirm="ready">
+{{- ui.command_button(action, confirm_label, cmd.effect, strength="solid",
+    attrs={"hx-post": "/labs/" ~ lab.id ~ "/run", "hx-target": "#command-output", "hx-swap": "innerHTML"}, hx_vals=run_vals) -}}
+</span>
+{%- if user_fields %}<span class="confirm-slot" data-confirm="held" hidden>
+{{- ui.command_button(action, confirm_label, cmd.effect, strength="solid", disabled=true, tip="Update the command first") -}}
+</span>{% endif %}
+{%- endif %}
+{%- endset -%}
+{%- set lab_value %}{{ lab.name }} <code class="muted">{{ lab.root }}</code>{% endset -%}
+{%- set rows = [("Lab", lab_value)] -%}
+{%- if action == "deploy" -%}
+{%- set bound %}<code>{{ prepared.pipeline.bound.rel }}</code>{% endset -%}
+{%- set deployed %}<code>{{ deployed_target }}</code> <span class="muted">(named after the bound file)</span>{% endset -%}
+{%- set rows = rows + [("Bound file", bound), ("Deployed file", deployed)] -%}
+{%- elif action == "discover" -%}
+{%- set site %}<code>{{ prepared.pipeline.site_file.rel }}</code> <span class="muted">(its equipment is probed)</span>{% endset -%}
+{%- set writes %}<code>{{ discovered_target }}</code>{% endset -%}
+{%- set rows = rows + [("Site", site), ("Writes", writes)] -%}
+{%- elif action == "smoke" -%}
+{%- set workload %}<code>{{ prepared.form.workload }}</code> <span class="muted">({% if prepared.smoke_preset %}its smoke preset{% else %}no smoke preset: it runs with the workload's defaults{% endif %}, tagged smoke=true)</span>{% endset -%}
+{%- set rows = rows + [("Workload", workload)] -%}
+{%- elif action == "remove" -%}
+{%- set file %}<code>{{ prepared.label }}</code> <span class="muted">Deletes it from {{ lab.name }}/fabric/. It is not used in any pipeline. This can't be undone from the studio.</span>{% endset -%}
+{%- set rows = rows + [("File", file)] -%}
+{%- elif action in ("cleanup", "forget") -%}
+{%- set deployed %}<code>{{ prepared.deployed.rel }}</code>{% endset -%}
+{%- set rows = rows + [("Deployed file", deployed)] -%}
+{%- endif -%}
+{% call ui.dialog(name ~ ": this " ~ phrase, icon=icon, width="lg" if action in ("cleanup", "forget") else "md", band=cmd.effect, footer=footer, attrs={"class": "command-dialog"}) %}
+  {% call ui.form_grid() %}{{ ui.kv_list(rows) }}{% endcall %}
+  {% call ui.well(attrs={"class": "argv"}, wrap=true, copy="Copy Command", lead="Runs") %}fabricgym {{ argv }}{% endcall %}
+
+  {% if user_fields %}
+  <form class="user-values" hx-post="/labs/{{ lab.id }}/confirm" hx-target="#command-dialog" hx-swap="innerHTML">
+    {% for k, v in prepared.form.items() if k not in prepared.user %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    {%- set update = ui.button("Update Command", type="submit") %}
+    {#- Labels above their fields, Update Command under them at the right edge: a dialog's
+        one or two fields (design-language.md#forms), off the subject list's columns (S12). -#}
+    {% call ui.form_grid(stacked=true) %}
+    {%- for f in user_fields %}
+    {%- set field_id = ui_id("user-value") %}
+    {% call ui.form_row((f.label or f.name) ~ (" (optional)" if f.optional else ""), for_id=field_id, action=update if loop.last else none) %}
+      <input type="text" id="{{ field_id }}" name="{{ f.name }}" value="{{ prepared.user.get(f.name, '') }}">
+    {%- endcall %}
+    {%- endfor %}
+    {% endcall %}
+  </form>
+  {% endif %}
+
+  {% if action == "cleanup" %}
+  {% if plan_error %}
+  {% call ui.banner("danger", title="Could not get the cleanup plan, so cleanup is not offered") %}
+    {% call ui.well(wrap=true) %}{{ plan_error }}{% endcall %}
+  {% endcall %}
+  {% elif plan %}
+  <h3 class="block-title">What Cleanup Will Do{% if plan.platform %} <span class="muted">({{ plan.platform }})</span>{% endif %}</h3>
+  {% for s in plan.refusals %}
+  {% call ui.banner("danger") %}<strong>Refuses{% if s.node %} on {{ s.node }}{% endif %}:</strong> {{ s.summary }}{% endcall %}
+  {% endfor %}
+  {{ plan_nodes(plan) }}
+  {% if not plan.refusals and not plan.nodes %}<p class="muted">The plan has no steps.</p>{% endif %}
+  {% endif %}
+  {% elif action == "forget" %}
+  {#- Nothing is torn down: the plan is what Cleanup would have done, now left as it is
+      (core's list). Without one, Mark Destroyed is still offered: a teardown that cannot
+      even be planned is a reason to forget it. -#}
+  {% set why = plan_error or (plan.error if plan else none) %}
+  {% if why %}
+  {% call ui.banner("warning", title="Could not plan the teardown, so whatever the deploy made is left as it is") %}
+    {% call ui.well(wrap=true) %}{{ why }}{% endcall %}
+  {% endcall %}
+  {% elif plan %}
+  <h3 class="block-title">Left As It Is{% if plan.platform %} <span class="muted">({{ plan.platform }})</span>{% endif %}</h3>
+  <p>The deployed file is marked destroyed and nothing is torn down. Cleanup would have done this, so do it by hand:</p>
+  {{ plan_nodes(plan) }}
+  {% if not plan.nodes %}<p class="muted">Cleanup had nothing more to do than mark it destroyed.</p>{% endif %}
+  {% endif %}
+  {% endif %}
+{% endcall %}
+{% endif %}

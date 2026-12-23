@@ -1,0 +1,15 @@
+{% import "_ui.html" as ui %}
+{#- A panel card's body, the element that polls this partial (data-panel-body: run.html,
+    compare.html, _compare_timeseries.html): the chart, the table, "No data" or the error.
+    The card's title and Show SQL sit on its header row, outside what each poll swaps. -#}
+{% if error %}{#- Polled every 5 s while a run is live: silent, so the error is not re-read each swap.
+    Retry asks for this partial again, by the URL it was fetched with (a severity and all),
+    into the element that polls it. -#}
+{%- set retry = ui.button("Retry", variant="quiet", size="sm", icon="refresh-cw", attrs={"hx-get": request.url.path ~ ("?" ~ request.url.query if request.url.query else ""), "hx-target": "closest [data-panel-body]", "hx-swap": "innerHTML"}) -%}
+{% call ui.banner("danger", title="Panel failed", actions=retry, live="off") %}<code>{{ error }}</code>{% endcall %}
+{% elif empty %}{{ ui.empty_state("No data", icon="inbox") }}
+{% elif table %}
+  {% call ui.table() %}<thead><tr>{% for c in table.columns %}<th>{{ c.label }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in table.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>{% endcall %}
+{% else %}{{ figure | safe }}{% endif %}
+{% if missing %}<p class="muted">No data for: {{ missing | join(", ") }}</p>{% endif %}

@@ -1,0 +1,332 @@
+{#- The Lab Setup Guide, drawn from core's ``lab status``
+    (lab_page_routes._guide; lab/guide.py's guide_view). Loaded after the page into
+    #lab-guide (lab.html), and again with every redraw of #lab-body, so after every
+    command's start and end, a Create included:
+
+    - the header's rollup, out of band (#lab-rollup): "2 pipelines: 1 smoke passed, 1 at
+      Details"; empty when the guide cannot be drawn;
+    - core's warnings, one banner each, and, when ``lab status`` fails, one warning naming
+      the command and its error: the chart stays as it is and no step list is drawn
+      (#guide-errors);
+    - per pipeline, its step list and its map: in its card's slot, out of band, when the
+      page charts it (``slots``), else in #lab-guide as a card of its own (a spec and site
+      core pairs that have no bound file yet). A slot core gives nothing for is emptied, so
+      its skeleton ends.
+
+    The step list (an <ol>, a rail like the stages') shows every step but those core marks
+    not needed on this platform, each with its state as a badge; the next one is highlighted
+    with one sentence of what to do, core's reason and its button. Once the smoke test has
+    passed the guide folds into one line ("Set up: smoke passed on ..."), still opened from
+    the keyboard.
+
+    The map lists the files the pipeline needs: present ones as file nodes, missing ones
+    dashed with their Create (the description's scaffold, through /run as the Create card's
+    rows post), broken ones with core's reason. Under each file hang its references, each
+    labelled by its field with dots (roles.leaf.profile) and leading to the file it names,
+    and its settings that are not present yet.
+
+    First Test lists the workloads that fit (core's first_test), each ready or with what it
+    still needs, and a Pick. Picking reloads this partial with ?pipeline=&pick= (the pick is
+    held by the open page only, decision 8; lab.js keeps it across redraws): the picked
+    fit's missing settings hang dashed under the site's plugins.<name> block, each opening
+    the site file at its field; a run option its preset lacks is named by its flag, with no
+    file. Smoke Test offers the ready fits, one as its button, several as a choice beside
+    it, at the changes-lab effect (/confirm, which reads lab status again); its result row
+    says whether traffic flowed and links to the run. -#}
+{% import "_ui.html" as ui %}
+{% from "_pipeline.html" import command, running_tip with context %}
+{% from "_lab_type_cards.html" import type_cards %}
+{% from "_pipelines_empty.html" import pipelines_empty_text %}
+
+{#- The spec and site files no pipeline uses (core's ``unpaired``): each path, core's why,
+    Open, and Remove (through the confirmation) where this request may remove and the
+    description has lab_commands.remove. -#}
+{% macro unused_files(unused) -%}
+{%- set may_remove = remove_cmd is not none and ctx.access.can(permission_for("remove")) %}
+<h4 class="guide-subheading">Not used in any pipeline</h4>
+<ul class="guide-unused">
+{%- for u in unused %}
+  <li class="guide-unused-row" data-path="{{ u.path }}">
+    <code>{{ u.path }}</code>
+    {%- if u.why %} <span class="guide-unused-why">{{ u.why }}</span>{% endif %}
+    {%- if u.href %} {{ ui.link_button("Open", u.href, size="sm", attrs={"aria-label": "Open " ~ u.path}) }}{% endif %}
+    {%- if may_remove %} {{ ui.command_button("remove", "Remove…", remove_cmd.effect, attrs={"hx-post": "/labs/" ~ lab.id ~ "/confirm", "hx-target": "#command-dialog", "hx-swap": "innerHTML", "aria-label": "Remove " ~ u.path}, hx_vals={"action": "remove", "path": u.path}, disabled=running is not none, tip=running_tip()) }}{% endif %}
+  </li>
+{%- endfor %}
+</ul>
+{%- endmacro %}
+
+{#- The empty Pipelines box, out of band, when lab status draws no pipeline: today's
+    sentence, then the files no pipeline uses. -#}
+{% macro no_pipelines(unused) -%}
+<div id="pipelines-empty" hx-swap-oob="true">{% call ui.card(el="div", flush=true) %}{{ ui.empty_state(pipelines_empty_text(ctx.access.can("run_commands"), pipeline_row, to_create)) }}
+{%- if unused %}
+<div class="guide-no-type stack-sm">{{ unused_files(unused) }}</div>
+{%- endif %}{% endcall %}</div>
+{%- endmacro %}
+
+{#- A missing file's Create: the scaffold of its kind, named as core names the file. Drawn
+    only where this request may run commands. -#}
+{% macro create_form(n) -%}
+{%- if n and n.create and ctx.access.can("run_commands") and scaffold_effects.get(n.kind) -%}
+<form class="guide-create" method="post" action="/labs/{{ lab.id }}/run" hx-post="/labs/{{ lab.id }}/run" hx-target="#command-output" hx-swap="innerHTML">
+  <input type="hidden" name="action" value="scaffold">
+  <input type="hidden" name="kind" value="{{ n.kind }}">
+  <input type="hidden" name="name" value="{{ n.name }}">
+  {%- set is_busy = busy_key and busy_key == n.create %}
+  {{ ui.command_button("scaffold", "Create " ~ n.kind | kind_title(title=true), scaffold_effects[n.kind], attrs={"type": "submit"}, disabled=running is not none and not is_busy, busy=is_busy, tip=running_tip(is_busy)) }}
+</form>
+{%- endif -%}
+{%- endmacro %}
+
+{#- One need: its node, its state when it is not present (core's state as a badge, core's
+    reason beside it) and its Create. A file is a file node, or a dashed one when missing;
+    a setting is its field, dashed when missing. -#}
+{% macro need_view(n, setting=false, skip=none) -%}
+<span class="need-row">
+<span class="need need-{{ n.state }}{% if setting %} need-setting{% endif %}" data-need="{{ n.label }}" data-state="{{ n.state }}">
+{%- if n.state == "missing" or setting -%}
+{%- if n.href %}<a class="need-name" href="{{ n.href }}">{{ n.label }}</a>{% else %}<span class="need-name">{{ n.label }}</span>{% endif -%}
+{%- else -%}
+{{ ui.file_node(n.label, n.href) }}
+{%- endif -%}
+</span>
+{%- if n.state != "present" %} {{ ui.status_badge("need", n.state) }}{% endif %}
+{%- if n.reason and n.state != "present" %} <span class="need-reason">{{ n.reason }}</span>{% endif %}
+{% if n.create != skip %}{{ create_form(n) }}{% endif %}
+</span>
+{%- endmacro %}
+
+{#- A reference: its field, an arrow, and the file it names (drawn with its state the first
+    time it is reached), the entry it names in that file, and the field's own need. -#}
+{% macro edge_view(e, skip=none) -%}
+<li class="guide-edge{% if not e.resolved %} is-unresolved{% endif %}">
+  <span class="edge-field">{{ e.field }}</span><span class="edge-arrow" aria-hidden="true"></span>
+  {%- if e.target %} {{ need_view(e.target, skip=skip) }}
+  {%- elif e.to_path and (e.to_state == "missing" or not e.to_href) %} <span class="need need-missing"><span class="need-name">{{ e.to_path }}</span></span>
+  {%- elif e.to_path %} {{ ui.file_node(e.to_path, e.to_href) }}{% endif %}
+  {%- if e.to_entry %} <span class="edge-entry">entry <code>{{ e.to_entry }}</code></span>{% endif %}
+  {%- if not e.resolved %}<span class="visually-hidden"> (not resolved)</span>{% endif %}
+  {%- if e.setting and e.setting.state != "present" %} {{ ui.status_badge("need", e.setting.state) }}{% if e.setting.reason %} <span class="need-reason">{{ e.setting.reason }}</span>{% endif %}{% endif %}
+</li>
+{%- endmacro %}
+
+{#- First Test's list: each fit, ready or what it needs, its notes, and its Pick. Not a
+    command: a Pick only redraws this partial with the pick in its query. -#}
+{% macro fit_list(pg) -%}
+{%- if pg.fits %}
+<ul class="guide-fits" aria-label="Workloads that fit {{ pg.label }}">
+{%- for f in pg.fits %}
+  <li class="guide-fit" data-fit="{{ f.workload }}">
+    <code class="guide-fit-name">{{ f.workload }}</code>
+    {%- if f.ready %} <span class="guide-fit-state is-ready">Ready</span>
+    {%- else %}
+    {%- set fields = f.missing | rejectattr("kind", "equalto", "workload") | map(attribute="label") | list %}
+    {%- set options = f.missing | selectattr("kind", "equalto", "workload") | map(attribute="label") | list %}
+    <span class="guide-fit-state">{% if fields %}Needs {{ fields | join(", ") }}{% if options %}; {% endif %}{% endif %}{{ options | join("; ") }}</span>
+    {%- endif %}
+    {%- if not f.has_smoke %} <span class="muted">(no smoke preset: it runs with its defaults)</span>{% endif %}
+    {%- if not f.declared_drives %} <span class="muted">(declares no endpoints: offered for Linux hosts)</span>{% endif %}
+    {%- set url = "/partials/labs/" ~ lab.id ~ "/guide?pipeline=" ~ (pg.key | urlencode) ~ "&pick=" ~ (f.workload | urlencode) %}
+    {{ ui.button("Picked" if f.picked else "Pick", size="sm", attrs={"hx-get": url, "hx-target": "#lab-guide", "hx-swap": "innerHTML", "data-guide-pick": f.workload, "data-guide-pipeline": pg.key, "aria-pressed": "true" if f.picked else "false", "aria-label": "Pick " ~ f.workload}) }}
+  </li>
+{%- endfor %}
+</ul>
+{%- elif pg.endpoint %}
+<p class="guide-note">No installed plugin drives {{ pg.endpoint }}.</p>
+{%- endif %}
+{%- endmacro %}
+
+{#- Smoke Test's result row (core's smoke: the newest smoke run on this deploy's file) and,
+    while no fit is ready, what each fit still needs with a link back to First Test. -#}
+{% macro smoke_text(pg, s) -%}
+{%- set sm = pg.smoke %}
+{%- if sm %}
+<p class="guide-smoke-result">
+{%- if sm.passed %}Traffic flowed{% if sm.reason %}: {{ sm.reason }}{% endif %}.
+{%- elif sm.earlier %}Passed on an earlier deploy{% if sm.when %} ({{ sm.when[:10] }}){% endif %}{% if sm.reason %}: {{ sm.reason }}{% endif %}. The lab has been deployed again since.
+{%- elif not sm.completed %}The smoke run failed: {{ sm.reason or "it did not complete" }}.
+{%- else %}The run finished without traffic{% if sm.reason %}: {{ sm.reason }}{% endif %}.
+{%- endif %}
+{%- if sm.href %} <a href="{{ sm.href }}">Run {{ sm.run_id }}</a>{% if sm.workload %} <span class="muted">({{ sm.workload }})</span>{% endif %}{% endif %}</p>
+{%- endif %}
+{%- if s.state != "done" and pg.fits and not pg.ready_fits %}
+<p class="guide-note">No fitting workload is ready:
+{%- for f in pg.fits %} <code>{{ f.workload }}</code> needs {{ f.wants | join(", ") }}{{ ";" if not loop.last }}{% endfor %}. <a href="#{{ pg.slot }}-first-test">Pick one in First Test</a>.</p>
+{%- endif %}
+{%- endmacro %}
+
+{#- Smoke Test's button: the one ready fit, or a choice of them beside one button, which
+    posts the chosen workload with its values. Run Again once a smoke run exists. -#}
+{% macro smoke_button(pg) -%}
+{%- set ready = pg.ready_fits %}
+{%- set text = "Run Again" if pg.smoke else "Smoke Test" %}
+{%- set vals = {"fabric": pg.fabric, "site": pg.site, "label": pg.label} %}
+{%- if ready | length == 1 %}
+{{ command("smoke", text, smoke_cmd, dict(vals, workload=ready[0].workload)) }}
+{%- elif ready and ctx.access.can(permission_for("smoke")) %}
+{#- The choice is drawn only where its button is (command's own permission check). -#}
+{%- set picked = (ready | selectattr("picked") | first) %}
+<span class="guide-smoke-choice"><label for="{{ pg.slot }}-smoke-workload">Workload</label>
+<select id="{{ pg.slot }}-smoke-workload" name="workload">
+{%- for f in ready %}<option value="{{ f.workload }}"{% if picked and f.workload == picked.workload %} selected{% endif %}>{{ f.workload }}</option>{% endfor %}
+</select></span>
+{{ command("smoke", text, smoke_cmd, vals, include="#" ~ pg.slot ~ "-smoke-workload") }}
+{%- endif %}
+{%- endmacro %}
+
+{% macro step_button(pg, s) -%}
+{%- if s.button -%}
+{%- set action, name = s.button -%}
+{%- if action == "smoke" -%}
+{{ smoke_button(pg) }}
+{%- elif action == "scaffold" -%}
+{{ create_form(pg.needs | selectattr("create", "equalto", s.button) | first) }}
+{%- elif commands.get(action) -%}
+{{ command(action, s.label, commands[action], {"fabric": pg.fabric, "site": pg.site, "label": pg.label}) }}
+{%- endif -%}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro pipeline_guide(pg) -%}
+{%- set body %}
+{%- if pg.lab_type_title %}
+<p class="guide-lab-type">{{ ui.tag("Lab type: " ~ pg.lab_type_title) }}</p>
+{%- endif %}
+<ol class="guide-steps" aria-label="Setup steps for {{ pg.label }}">
+{%- for s in pg.steps %}
+  <li class="guide-step" id="{{ pg.slot }}-{{ s.id }}" data-step="{{ s.id }}" data-state="{{ s.state }}"{% if s.current %} aria-current="step"{% endif %}>
+    <span class="guide-step-label">{{ s.label }}</span>
+    <span class="guide-step-state">{{ ui.status_badge("step", s.state) }}</span>
+    <div class="guide-step-text">
+      {%- if s.sentence %}<p class="guide-sentence">{{ s.sentence }}</p>{% endif %}
+      {%- if s.after %}<p class="guide-after"><span class="muted">After that:</span> {{ s.after }}</p>{% endif %}
+      {%- if s.id == "first-test" %}{{ fit_list(pg) }}{% endif %}
+      {%- if s.id == "smoke" %}{{ smoke_text(pg, s) }}{% endif %}
+      {%- if s.reason and s.state != "done" and not (s.id == "smoke" and pg.smoke) %}<p class="guide-reason">{{ s.reason }}{% if s.blocked_by and s.state == "blocked" %} (after {{ s.blocked_by }}){% endif %}</p>{% endif -%}
+    </div>
+    <div class="guide-step-action">{{ step_button(pg, s) }}</div>
+  </li>
+{%- endfor %}
+</ol>
+{%- if pg.files or pg.loose or pg.pick_options %}
+<ul class="guide-map" aria-label="What {{ pg.label }} needs">
+{%- for f in pg.files %}
+  <li class="guide-file">{{ need_view(f.need, skip=pg.step_create) }}
+  {%- if f.edges or f.settings or f.blocks %}
+    <ul class="guide-branch">
+    {%- for e in f.edges %}
+      {{ edge_view(e, skip=pg.step_create) }}
+    {%- endfor %}
+    {%- for st in f.settings %}
+      <li class="guide-setting">{{ need_view(st, setting=true, skip=pg.step_create) }}</li>
+    {%- endfor %}
+    {%- for b in f.blocks %}
+      <li class="guide-block" data-block="{{ b.label }}"><span class="need-row"><a class="need-name" href="{{ b.href }}">{{ b.label }}</a> <span class="muted">(what {{ pg.pick }} needs)</span></span>
+        <ul class="guide-branch">
+        {%- for st in b.settings %}
+          <li class="guide-setting">{{ need_view(st, setting=true) }}</li>
+        {%- endfor %}
+        </ul>
+      </li>
+    {%- endfor %}
+    </ul>
+  {%- endif %}
+  </li>
+{%- endfor %}
+{%- for st in pg.loose %}
+  <li class="guide-file">{{ need_view(st, setting=true) }}</li>
+{%- endfor %}
+{%- for st in pg.pick_options %}
+  <li class="guide-file guide-option">{{ need_view(st, setting=true) }}</li>
+{%- endfor %}
+</ul>
+{%- endif %}
+{%- endset %}
+{%- if pg.collapsed %}
+<details class="guide-collapsed"><summary>{{ pg.collapsed_line }}</summary>{{ body }}</details>
+{%- else %}{{ body }}{% endif %}
+{%- endmacro %}
+
+<span id="lab-rollup" class="lab-rollup" hx-swap-oob="true">{% if guide %}{{ guide.rollup }}{% endif %}</span>
+{%- if failure %}
+{% call ui.banner("warning", title="The setup guide could not be drawn", live="off") %}<code>{{ failure.command }}</code> failed: {{ failure.message.rstrip('.') }}. Reload the page to try again; the pipelines below still work.{% endcall %}
+{%- endif %}
+{%- set filled = [] %}
+{%- if guide %}
+{%- for w in guide.warnings %}
+{% call ui.banner("warning", live="off") %}{{ w }}{% endcall %}
+{%- endfor %}
+{%- if guide.no_lab_type is not none and may_init %}
+{#- A lab with no lab type: core's line, the files no pipeline
+    uses, and the lab-type cards, in the page's empty box; core's init_blockers above the
+    cards disable them. The Create card's spec and site rows go (the cards create them).
+    Every sentence but the fixed labels is core's. A description without lab_commands.init
+    gets the empty state below instead. -#}
+{%- set featured = types | selectattr("featured") | map(attribute="title") | list %}
+<div id="create-row-fabric-spec" class="create-row" hx-swap-oob="true"></div>
+<div id="create-row-site" class="create-row" hx-swap-oob="true"></div>
+<div id="pipelines-empty" hx-swap-oob="true">
+{%- call ui.card(el="div", flush=true) %}
+<div class="guide-no-type stack-sm">
+<p class="guide-empty">No lab type yet{% if featured %} ({{ featured | join(", ") }}…){% endif %}: {{ guide.no_lab_type.rstrip(".") }}.</p>
+{%- if guide.unused %}
+{{ unused_files(guide.unused) }}
+{%- endif %}
+{%- if types_failure %}
+{% call ui.banner("warning", live="off") %}<code>{{ types_failure.command }}</code> failed: {{ types_failure.message.rstrip('.') }}. Reload the page to try again.{% endcall %}
+{%- elif types %}
+<h4 class="guide-subheading">What kind of lab is this?</h4>
+{%- for line in guide.init_blockers %}
+<p class="guide-note guide-init-blocker">{{ line }}</p>
+{%- endfor %}
+{{ type_cards(types, "button", lab, guide.init_blockers | join("; ") if guide.init_blockers else none, ctx.desc.lab_commands["init"].effect, runs_at_once("lab-init", ctx.desc.lab_commands["init"])) }}
+{%- endif %}
+</div>
+{%- endcall %}
+</div>
+{%- elif not guide.pipelines %}
+{{ no_pipelines(guide.unused) }}
+{%- endif %}
+{#- A guide-only card collapses as a charted one does: open when it is the lab's one pipeline. -#}
+{%- set lone = (charted + (guide.pipelines | rejectattr("slot", "in", slots) | list | length)) == 1 -%}
+{%- for pg in guide.pipelines %}
+{%- if pg.slot in slots %}{% set _ = filled.append(pg.slot) %}
+<div id="{{ pg.slot }}" class="pipeline-guide" hx-swap-oob="true">{{ pipeline_guide(pg) }}</div>
+{%- else %}
+{% call ui.card(el="section", attrs={"class": "pipeline guide-card", "id": pg.card_id, "aria-labelledby": pg.slot ~ "-name"}) %}
+<details class="pipeline-details"{% if lone %} open{% endif %}>
+<summary class="pipeline-header"><span class="pipeline-title">{{ ui.icon("chevron-right", size="sm") }}<h3 class="card-title" id="{{ pg.slot }}-name" tabindex="-1">{{ pg.label }}</h3></span><span class="muted">Not built yet</span></summary>
+<div class="pipeline-guide">{{ pipeline_guide(pg) }}</div>
+</details>
+{% endcall %}
+{%- endif %}
+{%- endfor %}
+{%- set uncharted = guide.pipelines | rejectattr("slot", "in", slots) | list %}
+{%- if uncharted %}
+{#- The count only (lab.html's #pipelines-count): the header's Create link stays. -#}
+<span class="section-count" id="pipelines-count" hx-swap-oob="true">({{ charted + uncharted | length }})</span>
+{%- if not charted %}
+<div id="pipelines-empty" hx-swap-oob="true"></div>
+{%- endif %}
+{%- endif %}
+{%- if guide.other_edges %}
+<section class="guide-other" aria-labelledby="guide-other-heading">
+{#- One row per file (by path), its references under it: a starter site's platform and its
+    unresolved login are one file, not two rows that each repeat it. -#}
+{%- set other_files = guide.other_edges | groupby("from_path") %}
+{{ ui.section_header("Other References", count=other_files | length, level=3, id="guide-other-heading") }}
+<ul class="guide-map">
+{%- for path, edges in other_files %}
+  <li class="guide-file"><span class="need-row">{{ ui.file_node(path, edges[0].from_href) }}</span><ul class="guide-branch">
+  {%- for e in edges %}{{ edge_view(e) }}{% endfor %}</ul></li>
+{%- endfor %}
+</ul>
+</section>
+{%- endif %}
+{%- elif failure %}
+{{ no_pipelines([]) }}
+{%- endif %}
+{%- for slot in slots if slot not in filled %}
+<div id="{{ slot }}" class="pipeline-guide" hx-swap-oob="true"></div>
+{%- endfor %}

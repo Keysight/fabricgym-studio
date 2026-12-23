@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block assets %}<script src="/static/plotly.min.js"></script>{% endblock %}
+{% block width %}full{% endblock %}
+{% block content %}
+{%- set meta -%}
+{% if header.experiment %}<a href="{{ experiment_href }}">{{ header.experiment.name }}{% if header.experiment.label != header.experiment.name %} · {{ header.experiment.label }}{% endif %}</a>{% if header.span %} · {% endif %}{% endif %}{{ header.span }}
+{%- endset -%}
+{#- "Open in SQL" is the header's secondary action, not a tab (ui-refinement.md §7). -#}
+{%- set actions = ui.link_button("Open in SQL", sql_href) -%}
+{% call ui.page_header("Compare " ~ header.count ~ " Runs", meta=meta if (header.experiment or header.span) else none, actions=actions) %}
+<nav class="run-chips" aria-label="Runs">{% for c in header.chips %}
+  {{ ui.chip(c.label, "/run/" ~ (c.run_id | urlencode), title=c.run_id, meta=c.when or none, wrap=true) }}
+{% endfor %}</nav>
+{% endcall %}
+{% for banner_prefix, affected_plugins in affected_by_label %}{% include "_plugin_banner.html" %}{% endfor %}
+{%- set tab_items = [] -%}
+{%- for slug, label in tabs %}{% set _ = tab_items.append((slug, label, "/compare/" ~ slug ~ "?runs=" ~ runs_qs)) %}{% endfor -%}
+{{ ui.tabs(tab_items, tab, "Compare views") }}
+{% if tab == "timeseries" %}{% include "_compare_timeseries.html" %}
+{% elif tab == "reports" %}
+<div id="compare-reports" class="stack" hx-get="/partials/compare-reports?runs={{ runs_qs }}{{ report_qs }}" hx-trigger="load"
+     hx-swap="innerHTML">{{ ui.skeleton("text", lines=3) }}</div>
+{% else %}{% for p in panels %}
+{#- The header row is outside the polled body (run.html's panel cards). -#}
+{% call ui.card(title=p.title, actions=ui.link_button("Show SQL", sql_hrefs[p.id], variant="quiet", size="sm")) %}
+  {%- set draws = p.id in charts %}
+  <div class="panel-body{% if draws %} is-chart{% endif %} stack-sm" data-panel-body hx-get="/partials/panel/{{ p.id }}?runs={{ runs_qs }}&amp;mode=compare" hx-trigger="{{ 'revealed, every 5s' if poll else 'revealed' }}" hx-swap="innerHTML">{{ ui.skeleton("chart" if draws else "rows", lines=3) }}</div>
+{% endcall %}
+{% endfor %}{% endif %}
+{% endblock %}

@@ -1,0 +1,641 @@
+{#- The component gallery (/design): every macro in _ui.html with fixed sample data
+    (design_routes.py), in every variant and state. The theme switch in the top bar shows
+    the other theme. A forced state (hover, pressed, focus) is the component's own state
+    rule, reached by an .is-hover, .is-pressed or .is-focus class (static/app.css). -#}
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{#- The Labs pages' own macros, which read their page's context: design_routes.py gives the
+    gallery the same names, with fixed sample data. -#}
+{% from "_create.html" import create_card, pipeline_fields with context %}
+{% from "_labs_table.html" import labs_table %}
+{% block title %}Components{% endblock %}
+
+{#- One specimen, captioned with its state. -#}
+{% macro specimen(state) -%}
+<div class="design-state"><span class="design-state-label">{{ state }}</span>{{ caller() }}</div>
+{%- endmacro %}
+
+{% block content %}
+{{ ui.page_header("Components", meta="Every shared component in its variants and states (docs/designs/design-language.md).") }}
+
+{% call ui.card(title="Buttons") %}
+{% for variant in variants %}
+<div class="design-row">
+  <span class="design-label">{{ variant | capitalize }}</span>
+  {{ ui.button("Add Lab", variant=variant) }}
+  {{ ui.button("Add Lab", variant=variant, icon="plus") }}
+  {{ ui.button("Add Lab", variant=variant, size="sm") }}
+  {{ ui.button("Add Lab", variant=variant, icon="plus", size="sm") }}
+</div>
+{% endfor %}
+<div class="design-row">
+  <span class="design-label">Icon only</span>
+  {{ ui.button("Copy", variant="quiet", icon="copy", icon_only=true) }}
+  {{ ui.button("Refresh", variant="quiet", icon="refresh-cw", icon_only=true) }}
+  {{ ui.button("Search", variant="secondary", icon="search", icon_only=true) }}
+</div>
+<div class="design-row">
+  <span class="design-label">Icon only, small</span>
+  {{ ui.button("Close", variant="quiet", icon="x", icon_only=true, size="sm") }}
+  {{ ui.button("Copy", variant="quiet", icon="copy", icon_only=true, size="sm") }}
+</div>
+<div class="design-row">
+  <span class="design-label">Link buttons</span>
+  {{ ui.link_button("Raw", "/design", icon="code") }}
+  {{ ui.link_button("Download", "/design", icon="download") }}
+  {{ ui.link_button("Open Report", "/design", variant="primary", icon="external-link") }}
+</div>
+{% endcall %}
+
+{% call ui.card(title="States") %}
+{% for variant in variants %}
+<div class="design-row">
+  <span class="design-label">{{ variant | capitalize }}</span>
+  <div class="design-states">
+    {% for state, attrs in forced_states %}{% call specimen(state) %}{{ ui.button("Add Lab", variant=variant, icon="plus", attrs=attrs) }}{% endcall %}{% endfor %}
+    {% call specimen("Disabled") %}{{ ui.button("Add Lab", variant=variant, icon="plus", disabled=true, tip="A command is running") }}{% endcall %}
+    {% call specimen("Disabled, focus") %}{{ ui.button("Add Lab", variant=variant, icon="plus", disabled=true, tip="A command is running", host_class="is-focus") }}{% endcall %}
+    {% call specimen("Busy") %}{{ ui.button("Add Lab", variant=variant, icon="plus", busy=true) }}{% endcall %}
+    {% call specimen("Busy, no icon") %}{{ ui.button("Add Lab", variant=variant, busy=true) }}{% endcall %}
+  </div>
+</div>
+{% endfor %}
+<div class="design-row">
+  <span class="design-label">Quiet, icon only</span>
+  <div class="design-states">
+    {% for state, attrs in forced_states %}{% call specimen(state) %}{{ ui.button("Copy", variant="quiet", icon="copy", icon_only=true, attrs=attrs) }}{% endcall %}{% endfor %}
+    {% call specimen("Disabled") %}{{ ui.button("Copy", variant="quiet", icon="copy", icon_only=true, disabled=true) }}{% endcall %}
+  </div>
+</div>
+{% for strength in ("quiet", "solid") %}
+<div class="design-row">
+  <span class="design-label">Command, {{ strength }}</span>
+  <div class="design-states">
+    {% for state, attrs in forced_states %}{% call specimen(state) %}{{ ui.command_button("deploy", "Deploy", "changes-lab", strength=strength, attrs=attrs) }}{% endcall %}{% endfor %}
+    {% call specimen("Disabled") %}{{ ui.command_button("deploy", "Deploy", "changes-lab", strength=strength, disabled=true, tip="A command is running") }}{% endcall %}
+    {% call specimen("Busy") %}{{ ui.command_button("deploy", "Deploy", "changes-lab", strength=strength, busy=true) }}{% endcall %}
+  </div>
+</div>
+{% endfor %}
+<div class="design-row">
+  <span class="design-label">Link button, row action</span>
+  <div class="design-states">
+    {% for state, attrs in forced_states %}{% call specimen(state) %}{{ ui.link_button("Raw", "/design", variant="quiet", size="sm", attrs=attrs) }}{% endcall %}{% endfor %}
+  </div>
+</div>
+<div class="design-row">
+  <span class="design-label">Chip</span>
+  <div class="design-states">
+    {% for state, attrs in forced_states if state != "Pressed" %}{% call specimen(state) %}{{ ui.chip("20261110-0930-demo", "/design", meta="12 min", attrs=attrs) }}{% endcall %}{% endfor %}
+  </div>
+</div>
+<div class="design-row">
+  <span class="design-label">Tab</span>
+  {{ ui.tabs([("rest", "Rest", "/design"), ("hover", "Hover", "/design", {"class": "is-hover"}), ("current", "Current", "/design"), ("focus", "Focus", "/design", {"class": "is-focus"})], "current", "Tab states") }}
+</div>
+<div class="design-row">
+  <span class="design-label">Top bar link</span>
+  <nav class="design-topbar" aria-label="Top bar link states">
+    <a class="topbar-link" href="/design">Rest</a>
+    <a class="topbar-link is-hover" href="/design">Hover</a>
+    <a class="topbar-link" href="/design" aria-current="page">Current</a>
+    <a class="topbar-link is-focus" href="/design">Focus</a>
+  </nav>
+</div>
+<div class="design-row">
+  <span class="design-label">Breadcrumb link</span>
+  <nav class="breadcrumb" aria-label="Breadcrumb states"><ol>
+    <li><a href="/design">Rest</a></li>
+    <li><span class="breadcrumb-sep" aria-hidden="true">/</span><a class="is-hover" href="/design">Hover</a></li>
+    <li><span class="breadcrumb-sep" aria-hidden="true">/</span><a class="is-focus" href="/design">Focus</a></li>
+    <li><span class="breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">Current</span></li>
+  </ol></nav>
+</div>
+<div class="design-row">
+  <span class="design-label">Segmented item</span>
+  <div class="design-states">
+    {{ ui.segmented([{"value": "chosen", "label": "Chosen"}, {"value": "rest", "label": "Rest"}, {"value": "hover", "label": "Hover", "attrs": {"class": "is-hover"}}, {"value": "pressed", "label": "Pressed", "attrs": {"class": "is-hover is-pressed"}}], "chosen", "Segment states") }}
+    {{ ui.segmented([{"value": "focus", "label": "Focus", "attrs": {"class": "is-focus"}}, {"value": "chosen", "label": "Chosen"}], "chosen", "Segment focus state") }}
+    {{ ui.segmented([{"value": "chosen", "label": "Chosen, focus", "attrs": {"class": "is-focus"}}, {"value": "rest", "label": "Rest"}], "chosen", "Chosen segment focus state") }}
+  </div>
+</div>
+{% endcall %}
+
+{% call ui.card(title="Command Buttons") %}
+{% for effect in effect_names %}
+<div class="design-row">
+  <span class="design-label">{{ effect }}</span>
+  {{ ui.command_button("deploy", "Deploy", effect) }}
+  {{ ui.command_button("deploy", "Deploy", effect, show_phrase=true) }}
+  {{ ui.command_button("deploy", "Deploy", effect, disabled=true, tip="A command is running") }}
+  {{ ui.command_button("deploy", "Deploy", effect, busy=true) }}
+</div>
+{% endfor %}
+{% for effect in effect_names %}
+<div class="design-row">
+  <span class="design-label">{{ effect }}, solid</span>
+  {{ ui.command_button("deploy", "Deploy", effect, strength="solid") }}
+</div>
+{% endfor %}
+<div class="design-row">
+  <span class="design-label">Attention</span>
+  {{ ui.command_button("build", "Build", "changes-lab", attention=true) }}
+</div>
+<div class="design-row">
+  <span class="design-label">Attention, solid</span>
+  {{ ui.command_button("build", "Build", "changes-lab", strength="solid", attention=true) }}
+</div>
+{{ ui.effect_legend(effect_names) }}
+{% endcall %}
+
+{% call ui.card(title="Status Badges") %}
+{% for kind, states in badge_groups.items() %}
+<div class="design-row">
+  <span class="design-label">{{ kind | capitalize }}</span>
+  <div class="design-states">
+    {% for state in states %}{% call specimen(state) %}{{ ui.status_badge(kind, state) }}{% endcall %}{% endfor %}
+  </div>
+</div>
+{% endfor %}
+<div class="design-row">
+  <span class="design-label">Unknown state</span>
+  {{ ui.status_badge(unknown_state[0], unknown_state[1]) }}
+</div>
+<div class="design-row">
+  <span class="design-label">With a reason</span>
+  <div class="design-states">
+    {% call specimen("Reason, beside") %}{{ ui.status_badge(reason_sample[0], reason_sample[1], reason=reason_sample[2]) }}{% endcall %}
+    {#- stacked: the reason under the badge, as a Labs list problem is. -#}
+    {% call specimen("Reason, stacked") %}{{ ui.status_badge("lab", "missing", reason="~/labs/old-lab does not exist", stacked=true) }}{% endcall %}
+  </div>
+</div>
+<div class="design-row">
+  <span class="design-label">Own words</span>
+  {{ ui.status_badge("pipeline", "stale", label="3 out of date") }}
+</div>
+{% endcall %}
+
+{% call ui.card(title="Tags and Chips") %}
+<div class="design-row">
+  {{ ui.tag("shipped") }}
+  {{ ui.tag("read-only", tip="This lab's files are not editable here") }}
+  {{ ui.tag("destroyed") }}
+</div>
+<div class="design-row">
+  {{ ui.chip("20261110-0930-demo", "/design", meta="12 min") }}
+  {{ ui.chip("Throughput sweep", "/design", title="Experiment") }}
+</div>
+<div class="design-row">
+  <span class="design-label">Truncated</span>
+  {{ ui.chip(long_sample, "/design", meta="12 min", truncate=true) }}
+  <span class="design-narrow">{{ ui.truncated(long_sample) }}</span>
+  <span class="design-narrow">{{ ui.truncated(long_sample, href="/design") }}</span>
+</div>
+<div class="design-row">
+  <span class="design-label">Wrapped</span>
+  <span class="design-narrow">{{ ui.chip(long_sample, "/design", meta="12 min", wrap=true) }}</span>
+</div>
+<div class="design-row">
+  <span class="design-label">Cut in the middle</span>
+  <span class="design-narrow">{{ ui.truncated("~/labs/racks/east/row-4/lab-one", middle=true, tip="/home/you/labs/racks/east/row-4/lab-one") }}</span>
+</div>
+{% endcall %}
+
+{% call ui.card(title="Icon Note") %}
+<div class="design-row">
+  <span class="design-label">Warning</span>
+  {{ ui.icon_tip("circle-alert", "Plugins missing", "Plugins not available in Studio: fabricgym-kaidcb", tone="warning") }}
+</div>
+<div class="design-row">
+  <span class="design-label">Info</span>
+  {{ ui.icon_tip("info", "About this value", "Read from the run's manifest", tone="info") }}
+</div>
+{% endcall %}
+
+{% call ui.card(title="Banners") %}
+<div class="design-stack">
+{% for tone in tones %}
+{% call ui.banner(tone, title=tone | capitalize ~ " banner") %}What happened, why, and what to do.{% endcall %}
+{% endfor %}
+{% set acts %}{{ ui.button("Reload File") }}{{ ui.button("Overwrite", variant="danger") }}{% endset %}
+{% call ui.banner("warning", title="Could not save: the file changed on disk", actions=acts) %}Reload it, or overwrite it.{% endcall %}
+{{ ui.banner("info", title="Title only, no body") }}
+</div>
+{% endcall %}
+
+{#- Live: each button's GET answers 204 with an HX-Trigger header (feedback.toast_header),
+    and static/app.js draws the toast from the shell's template. -#}
+{% call ui.card(title="Toasts") %}
+<div class="design-stack">
+  {% for tone, text in toast_samples.items() %}{{ ui.toast(tone, text, live="off") }}{% endfor %}
+  <div class="design-row">{% for tone in toast_samples %}{{ ui.button("Show " ~ tone | title ~ " Toast", attrs={"hx-get": "/design/toast?tone=" ~ tone, "hx-swap": "none"}) }}{% endfor %}</div>
+</div>
+{% endcall %}
+
+{#- Live: the line under the top bar shows once a request the user started has run 300 ms
+    (design-language.md#progress). The fast request ends first and shows nothing; the
+    polled line below is fired by a timer, so it never shows the line however slow. -#}
+{% call ui.card(title="Page Progress") %}
+<div class="design-stack">
+  <div class="design-row">
+    {{- ui.button("Send Slow Request", icon="play", attrs={"hx-get": "/design/slow?ms=1500", "hx-swap": "none"}) -}}
+    {{- ui.button("Send Fast Request", attrs={"hx-get": "/design/slow?ms=100", "hx-swap": "none"}) -}}
+  </div>
+  <p class="muted" hx-get="/design/slow?ms=600" hx-trigger="every 2s" hx-swap="none">Polled every 2 s, each answer taking 600 ms: polling is silent, so neither the line nor a busy state shows for it.</p>
+</div>
+{% endcall %}
+
+{#- The shell draws these hidden as #studio-unreachable and #studio-error
+    (_studio_unreachable.html). The button fails a request that swaps nothing with a server
+    error, which raises the second; the next request that succeeds (Send Fast Request, or
+    the poll above) clears it. -#}
+{% call ui.card(title="Failure Banner") %}
+<div class="design-stack">
+  {% for failure in ("unreachable", "error") %}{% with unreachable_attrs={}, unreachable_live="off" %}{% include "_studio_unreachable.html" %}{% endwith %}{% endfor %}
+  <div class="design-row">{{ ui.button("Fail a Background Request", attrs={"hx-get": "/design/unavailable", "hx-swap": "none"}) }}</div>
+</div>
+{% endcall %}
+
+{% call ui.card(title="Empty State") %}
+{% set add %}{{ ui.button("Add Lab", variant="primary", icon="plus") }}{% endset %}
+<div class="design-stack">
+{{ ui.empty_state("Labs you add will appear here.", action=add) }}
+{{ ui.empty_state("No runs match this filter.", icon="search") }}
+</div>
+{% endcall %}
+
+{% call ui.card(title="Skeletons") %}
+<div class="design-stack">
+  {% for shape in skeleton_shapes %}
+  <div><p class="muted">{{ shape }}</p>{{ ui.skeleton(shape, lines=3) }}</div>
+  {% endfor %}
+</div>
+{% endcall %}
+
+{#- Live: two fake tasks (GET /design/fake-task) that run 20 s from when the page was drawn,
+    polled and updated in place by static/task.js; reload the page to run them again. -#}
+{% call ui.card(title="Task Panel") %}
+<div class="design-stack">
+  {% for task in live_tasks %}{% call specimen("Live, " ~ ("steps" if task.steps else "no steps")) %}{{ ui.task_panel(task) }}{% endcall %}{% endfor %}
+  {% set retry %}{{ ui.button("Retry", icon="refresh-cw", size="sm") }}{% endset %}
+  {% for caption, task, extra in task_specimens %}{% call specimen(caption) %}{{ ui.task_panel(task, actions=retry if extra.retry else none) }}{% endcall %}{% endfor %}
+</div>
+{% endcall %}
+
+{#- SQL Run's wait (sql.html, static/app.js): the result is a skeleton table while the
+    query runs, and from 2 s a task panel with its elapsed time. A query has no server
+    record, so the panel polls nothing; a table built on first use names itself. -#}
+{% call ui.card(title="Query Wait") %}
+<div class="design-stack">
+  {% call specimen("At first") %}{{ ui.skeleton("rows", 8) }}{% endcall %}
+  {% call specimen("From 2 s") %}{{ ui.task_panel(query_wait) }}{% endcall %}
+</div>
+{% endcall %}
+
+{#- Cleanup's confirm while core's plan is fetched (lab.html's #cleanup-skeleton): past
+    300 ms the dialog opens at once, with the real one's band and title, a skeleton plan
+    and only Cancel; the real dialog replaces it. -#}
+{% call ui.card(title="Cleanup Wait") %}
+<div class="design-dialog-frame">
+  {%- set icon, phrase = effects["tears-down"] -%}
+  {% set foot %}{{ ui.button("Cancel") }}{% endset %}
+  {% call ui.dialog("Cleanup: this " ~ phrase, icon=icon, width="lg", band="tears-down", footer=foot, attrs={"open": ""}) %}{{ ui.skeleton("rows", 4) }}{% endcall %}
+</div>
+{% endcall %}
+
+{% call ui.card(title="Well") %}
+<div class="design-stack">
+  {% call ui.well() %}{{ well_sample }}{% endcall %}
+  {% set tools %}{{ ui.button("Copy", variant="quiet", icon="copy", icon_only=true, size="sm") }}{{ ui.button("Wrap", variant="quiet", icon="wrap-text", icon_only=true, size="sm") }}{{ ui.button("Follow", variant="quiet", icon="arrow-down-to-line", icon_only=true, size="sm") }}{% endset %}
+  {% call ui.well(toolbar=tools) %}{{ well_sample }}{% endcall %}
+</div>
+{% endcall %}
+
+{#- The first row is the file page's status beside Save, in order (static/lab.js). -#}
+{% call ui.card(title="Inline Status") %}
+<div class="design-stack">
+<div class="design-row" role="group" aria-label="Checking, saving, saved">
+  {%- call specimen("Checking") %}{{ ui.inline_status("neutral", "Checking…", spin=true, live="off") }}{% endcall -%}
+  {%- call specimen("Saving") %}{{ ui.inline_status("neutral", "Saving…", spin=true, live="off") }}{% endcall -%}
+  {%- call specimen("Saved") %}{{ ui.inline_status("success", "Saved", live="off") }}{% endcall -%}
+</div>
+<div class="design-row">
+  {{ ui.inline_status("success", "Saved") }}
+  {{ ui.inline_status("info", "Saving", spin=true) }}
+  {{ ui.inline_status("warning", "Unsaved changes") }}
+  {{ ui.inline_status("danger", "Could not save") }}
+  {{ ui.inline_status("neutral", "No changes") }}
+</div>
+</div>
+{% endcall %}
+
+{% call ui.card(title="Page Header") %}
+<div class="design-stack">
+{% set acts %}{{ ui.button("Open Folder", icon="folder") }}{{ ui.button("Rebuild", variant="primary", icon="refresh-cw") }}{% endset %}
+{% call ui.page_header("lab1", crumbs=[("Labs", "/design"), ("lab1", none)], badge=ui.status_badge("pipeline", "stale", label="1 out of date"), meta="~/labs/lab1", actions=acts) %}
+{{ ui.tabs(tab_items, "overview", "Lab sections") }}
+{% endcall %}
+{#- copy= (RD4): the run id is the Copy's source, drawn once. -#}
+{{ ui.page_header("20261110-0930-demo", crumbs=[("Test Runs", "/design"), ("20261110-0930-demo", none)], badge=ui.status_badge("run", "live"), meta="Started 12 min ago on lab1", mono=true, copy="Copy Run Id") }}
+{{ ui.page_header("Labs") }}
+</div>
+{% endcall %}
+
+{% call ui.card(title="Section Header") %}
+<div class="design-stack">
+{{ ui.section_header("Pipelines", count=3, action=ui.button("New Pipeline", icon="plus"), level=3) }}
+{{ ui.section_header("Files", count=0, level=3) }}
+{{ ui.section_header("Reports", level=3) }}
+</div>
+{% endcall %}
+
+{% call ui.card(title="Tabs") %}
+{{ ui.tabs(tab_items, "files", "Run sections") }}
+{% endcall %}
+
+{% call ui.card(title="Segmented Control") %}
+<div class="design-row">
+  <span class="design-label">Buttons</span>
+  {{ ui.segmented([{"value": "tree", "label": "Tree"}, {"value": "text", "label": "Text"}], "tree", "View") }}
+</div>
+<div class="design-row">
+  <span class="design-label">With icons</span>
+  {{ ui.segmented([{"value": "light", "label": "Light", "icon": "sun"}, {"value": "dark", "label": "Dark", "icon": "moon"}], "dark", "Theme sample") }}
+</div>
+<div class="design-row">
+  <span class="design-label">Icon only</span>
+  {{ ui.segmented([{"value": "light", "label": "Light", "icon": "sun", "icon_only": true}, {"value": "dark", "label": "Dark", "icon": "moon", "icon_only": true}], "light", "Theme sample, icons") }}
+</div>
+<div class="design-row">
+  <span class="design-label">Links</span>
+  {{ ui.segmented([{"value": "tree", "label": "Tree", "href": "/design"}, {"value": "text", "label": "Text", "href": "/design"}, {"value": "table", "label": "Table", "href": "/design"}], "text", "File view") }}
+</div>
+{% endcall %}
+
+{#- Every field look (#forms): a row per field and size, a column per state. -#}
+{% set field_states = [
+  ("Empty", {"placeholder": "name"}),
+  ("Rest", {}),
+  ("Hover", {"class": "is-hover"}),
+  ("Focus", {"class": "is-focus"}),
+  ("Disabled", {"disabled": ""}),
+  ("Read-only", {"readonly": ""}),
+  ("Invalid", {"aria-invalid": "true"}),
+  ("Invalid, focus", {"aria-invalid": "true", "class": "is-focus"}),
+] %}
+{% call ui.card(title="Fields") %}
+{% for size, size_class in (("32 px", none), ("28 px", "field-sm")) %}
+<div class="design-row">
+  <span class="design-label">Input, {{ size }}</span>
+  <div class="design-states">
+  {% for state, attrs in field_states %}{% call specimen(state) %}
+    {%- set cls = [size_class, attrs.class] | select | join(" ") -%}
+    <input aria-label="Input {{ size }}, {{ state | lower }}"{% if state != "Empty" %} value="leaf-spine"{% endif %}{% if cls %} class="{{ cls }}"{% endif %}{{ dict(attrs, **{"class": none}) | xmlattr }}>
+  {%- endcall %}{% endfor %}
+  </div>
+</div>
+{% endfor %}
+{% for size, size_class in (("32 px", none), ("28 px", "field-sm")) %}
+<div class="design-row">
+  <span class="design-label">Select, {{ size }}</span>
+  <div class="design-states">
+  {% for state, attrs in field_states if state not in ("Empty", "Read-only") %}{% call specimen(state) %}
+    {%- set cls = [size_class, attrs.class] | select | join(" ") -%}
+    <select aria-label="Select {{ size }}, {{ state | lower }}"{% if cls %} class="{{ cls }}"{% endif %}{{ dict(attrs, **{"class": none}) | xmlattr }}><option>leaf-spine</option><option>two-tier</option></select>
+  {%- endcall %}{% endfor %}
+  </div>
+</div>
+{% endfor %}
+{#- ui.inline_field: the box is the field (edge, height, ring), its label inside it. -#}
+<div class="design-row">
+  <span class="design-label">Select with its label</span>
+  <div class="design-states">
+  {% for state, box, sel in (("Rest", {}, {}), ("Hover", {"class": "is-hover"}, {}), ("Focus", {"class": "is-focus"}, {}), ("Disabled", {}, {"disabled": ""}), ("Invalid", {}, {"aria-invalid": "true"})) %}{% call specimen(state) %}
+    {%- call ui.inline_field("Spec", attrs=box) %}<select{{ sel | xmlattr }}><option>leaf-spine</option><option>two-tier</option></select>{% endcall %}
+  {%- endcall %}{% endfor %}
+  </div>
+</div>
+<div class="design-row">
+  <span class="design-label">Textarea</span>
+  <div class="design-states">
+  {% for state, attrs in field_states %}{% call specimen(state) %}
+    <textarea rows="2" aria-label="Textarea, {{ state | lower }}"{% if attrs.class %} class="{{ attrs.class }}"{% endif %}{{ dict(attrs, **{"class": none}) | xmlattr }}>{% if state != "Empty" %}Leaf and spine, two sites.{% endif %}</textarea>
+  {%- endcall %}{% endfor %}
+  </div>
+</div>
+<div class="design-row">
+  <span class="design-label">Checkbox</span>
+  <div class="design-states">
+    {% call specimen("Rest") %}<label class="design-check"><input type="checkbox"> Follow output</label>{% endcall %}
+    {% call specimen("Checked") %}<label class="design-check"><input type="checkbox" checked> Follow output</label>{% endcall %}
+    {% call specimen("Focus") %}<label class="design-check"><input type="checkbox" class="is-focus"> Follow output</label>{% endcall %}
+    {% call specimen("Disabled") %}<label class="design-check"><input type="checkbox" disabled> Follow output</label>{% endcall %}
+    {% call specimen("Disabled, checked") %}<label class="design-check"><input type="checkbox" disabled checked> Follow output</label>{% endcall %}
+  </div>
+</div>
+{#- ui.switch (RD2): a setting that applies as it changes (a Reports area's Show findings). -#}
+<div class="design-row">
+  <span class="design-label">Switch</span>
+  <div class="design-states">
+    {% call specimen("Rest") %}{{ ui.switch("Show findings") }}{% endcall %}
+    {% call specimen("Checked") %}{{ ui.switch("Show findings", checked=true) }}{% endcall %}
+    {% call specimen("Focus") %}{{ ui.switch("Show findings", checked=true, attrs={"class": "is-focus"}) }}{% endcall %}
+    {% call specimen("Disabled") %}{{ ui.switch("Show findings", attrs={"disabled": ""}) }}{% endcall %}
+    {% call specimen("Disabled, checked") %}{{ ui.switch("Show findings", checked=true, attrs={"disabled": ""}) }}{% endcall %}
+  </div>
+</div>
+{% endcall %}
+
+{% call ui.card(title="Form Grid") %}
+<div class="stack-sm">
+{% call ui.form_grid() %}
+  {% set build %}{{ ui.command_button("build", "Build", "changes-lab", size="md") }}{% endset %}
+  {% call ui.form_row("Pipeline", help="Builds the chosen spec for the chosen site.", help_id="design-pipeline-help", action=build, el="form") %}
+    {{ pipeline_fields(["leaf-spine"], ["lab1"], "design-pipeline-help") }}
+  {% endcall %}
+  {% set create %}{{ ui.command_button("create", "Create", "changes-lab", size="md") }}{% endset %}
+  {% call ui.form_row("Site", for_id="design-site", help="A name of letters, digits and dashes.", action=create, el="form") %}
+    <input id="design-site" name="name" placeholder="name" aria-describedby="design-site-help">
+  {% endcall %}
+  {% call ui.form_row("Fabric Spec Name", for_id="design-fabric", help="A name of letters, digits and dashes.", error="A spec named leaf-spine already exists.", action=create, el="form") %}
+    <input id="design-fabric" name="name" value="leaf-spine" aria-invalid="true" aria-describedby="design-fabric-error">
+  {% endcall %}
+{% endcall %}
+{{ ui.effect_legend(["changes-lab"]) }}
+<p class="design-state-label">Stacked: each label above its field, as in a dialog (Add Lab)</p>
+{% call ui.form_grid(stacked=true) %}
+  {% call ui.form_row("Path of the new lab", for_id="design-lab-path", help="Creates the directory and its fabric/ subdirectories.") %}
+    <input type="text" id="design-lab-path" name="path" placeholder="a new directory" aria-describedby="design-lab-path-help">
+  {% endcall %}
+{% endcall %}
+</div>
+{% endcall %}
+
+{#- ui.file_node (R-F2-7): the kind's icon and the name; a missing file is words alone. -#}
+{% call ui.card(title="File Node") %}
+<div class="design-states">
+  {% call specimen("Written") %}{{ ui.file_node("lab1.yaml", "/design", "authored") }}{% endcall %}
+  {% call specimen("Generated") %}{{ ui.file_node("leaf-spine@lab1.yaml", "/design", "generated") }}{% endcall %}
+  {% call specimen("Unsaved draft") %}{% call ui.file_node("lab2.yaml", "/design", "authored") %}<span class="draft-mark" role="img" aria-label="has an unsaved draft"></span>{% endcall %}{% endcall %}
+  {% call specimen("Missing") %}{{ ui.file_node("not deployed", missing=true) }}{% endcall %}
+</div>
+{% endcall %}
+
+{#- The Labs pages' components, from their own macros with design_routes.py's sample data.
+    hx-disable keeps them inert: their commands and forms post nothing here. -#}
+{% call ui.card(title="Pipeline") %}
+<div class="design-stack" hx-disable>
+{%- set present = [] %}{% for c in commands.values() %}{% set _ = present.append(c.effect) %}{% endfor %}
+{{ ui.effect_legend(present) }}
+{% for caption, entry, access in pipeline_specimens %}
+{%- with ctx={"access": access} %}{% from "_pipeline.html" import stages as stages_here with context %}
+{% call specimen(caption) %}{{ stages_here(entry) }}{% endcall %}
+{%- endwith %}
+{% endfor %}
+</div>
+{% endcall %}
+
+<div hx-disable>{{ create_card() }}</div>
+
+{% call ui.card(title="Labs List", flush=true) %}
+{{ labs_table(labs_specimen.labs, labs_specimen.pipelines, labs_specimen.cells) }}
+{% endcall %}
+
+{% call ui.card(title="Key and Value List") %}
+{% set root %}<code>~/labs/lab1</code>{% endset %}
+{{ ui.kv_list([("Root", root), ("Fabric Spec", "leaf-spine"), ("State", ui.status_badge("run", "live")), ("Started", "2026-11-10 09:30")]) }}
+{% endcall %}
+
+{#- card(actions=): quiet controls on the card's header row, beside its title (a Run panel
+    card: Severity and Show SQL; the body under the row is what a poll swaps). The specimens
+    are cards themselves, under a section heading: a card never sits inside a card. -#}
+<section class="design-stack">
+{{ ui.section_header("Card Header") }}
+{%- set panel_actions -%}
+{% call ui.inline_field("Severity") %}<select><option>All</option><option>ERROR</option><option>WARN</option></select>{% endcall %}
+{{- ui.link_button("Show SQL", "/design", variant="quiet", size="sm") }}
+{%- endset %}
+{% call ui.card(title="Logs", actions=panel_actions) %}<div class="panel-body">{{ ui.skeleton("rows", lines=3) }}</div>{% endcall %}
+{% call ui.card(title="GPU utilization", actions=ui.link_button("Show SQL", "/design", variant="quiet", size="sm")) %}<div class="panel-body is-chart">{{ ui.empty_state("No data") }}</div>{% endcall %}
+</section>
+
+{#- card(el="details", title=, actions=): the summary is the header row, in view while folded
+    (a report on a Reports tab: title, id, verdict and Open Full Page); the reports that
+    don't apply fold into one muted card. The specimens are top-level cards, as on the page. -#}
+<section class="design-stack">
+{{ ui.section_header("Folded Card") }}
+{%- set head %}Link Utilisation <span class="report-id">fabricgym.link_utilisation</span> {{ ui.status_badge("verdict", "pass") }}{% endset %}
+{% call ui.card(el="details", title=head, title_id="design-report-title", actions=ui.link_button("Open Full Page", "/design", variant="quiet", size="sm", icon="external-link", attrs={"target": "_blank", "rel": "noopener"}), attrs={"class": "report"}) %}{{ ui.empty_state("The report's page loads here.") }}{% endcall %}
+{% call ui.card(el="details", title="3 reports don't apply to this run", title_id="design-refused-title", attrs={"class": "muted"}) %}<p><strong>Workload Diagnostics</strong> <span class="report-id">fabricgym.workload_diagnostics</span></p><ul><li>needs PFC or buffer counters</li></ul>{% endcall %}
+</section>
+
+{#- ui.toolbar: the bar over a table, filters on the left and the table's action at the right
+    edge, each group one control high; under 768 px the action stacks under the filters. The
+    second shows Compare once runs are picked (Test Runs). -#}
+{% call ui.card(title="Toolbar") %}
+<div class="design-stack">
+{% for picked in (0, 3) %}
+  {%- set trail %}{% if not picked %}<span class="muted" id="design-compare-hint">Pick two or more runs to compare</span>{% endif %}
+  {{ ui.button("Compare " ~ picked ~ " Runs" if picked else "Compare Runs", variant="primary", disabled=not picked, attrs={"aria-describedby": "design-compare-hint"} if not picked else {}) }}{% endset %}
+  {% call ui.toolbar(trail=trail) %}
+  <div class="toolbar-filters">
+    {% call ui.inline_field("State") %}<select><option>Any</option><option>live</option></select>{% endcall %}
+    {% call ui.inline_field("Workload") %}<select><option>Any</option><option>kaidcb</option></select>{% endcall %}
+    {% call ui.inline_field("Fabric") %}<select><option>Any</option><option>leaf-spine</option></select>{% endcall %}
+  </div>
+  {% endcall %}
+{% endfor %}
+</div>
+{% endcall %}
+
+{#- Tables sit in a flush card (#data); the pager is under its card. -#}
+{% set run_head %}<thead><tr>{{ ui.sort_header("Run", 0, attrs={"aria-sort": "descending"}) }}<th>State</th><th class="num">Duration</th>{{ ui.sort_header("Flows", 3, attrs={"class": "num"}) }}<th class="actions"><span class="visually-hidden">Actions</span></th></tr></thead>{% endset %}
+<div class="stack-sm">
+{% call ui.card(title="Table", flush=true) %}
+{% call ui.table(attrs={"class": "sortable"}) %}
+  {{ run_head }}
+  <tbody>
+  {% for run_id, state, duration, flows in table_rows %}
+    <tr><td><a href="/design"><code>{{ run_id }}</code></a></td><td>{{ ui.status_badge("run", state) }}</td><td class="num">{{ duration }}</td><td class="num">{{ flows }}</td><td class="actions">{{ ui.link_button("Raw", "/design", variant="quiet", size="sm") }}</td></tr>
+  {% endfor %}
+  </tbody>
+{% endcall %}
+{% endcall %}
+{{ ui.pager(1, 9, next_attrs={"data-page": "2"}) }}
+</div>
+
+{% call ui.card(title="Table Row States", flush=true) %}
+{% call ui.table() %}
+  <thead><tr><th>State</th><th>Run</th><th class="actions"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+    <tr><td>Rest</td><td><a href="/design"><code>20261110-0930-demo</code></a></td><td class="actions">{{ ui.link_button("Raw", "/design", variant="quiet", size="sm") }}</td></tr>
+    <tr class="is-hover"><td>Hover</td><td><a href="/design"><code>20261110-0930-demo</code></a></td><td class="actions">{{ ui.link_button("Raw", "/design", variant="quiet", size="sm") }}</td></tr>
+    {% for state, attrs in forced_states if state != "Rest" %}
+    <tr class="is-hover"><td>Row action, {{ state | lower }}</td><td><a href="/design"><code>20261110-0930-demo</code></a></td><td class="actions">{{ ui.link_button("Raw", "/design", variant="quiet", size="sm", attrs=attrs) }}</td></tr>
+    {% endfor %}
+  </tbody>
+{% endcall %}
+{% endcall %}
+
+{#- A note under a flush card's title is inset like the title (an experiment's runs in no slot). -#}
+{% call ui.card(title="Table with a Note", flush=true) %}
+<p class="muted">Part of this experiment, but no slot of it reads them.</p>
+{% call ui.table() %}
+  <thead><tr><th>Run</th><th>Started (UTC)</th><th>State</th></tr></thead>
+  <tbody>{% for run_id, state, _duration, _flows in table_rows %}<tr><td><a href="/design"><code>{{ run_id }}</code></a></td><td class="timestamp">2026-11-10 09:30:00</td><td>{{ ui.status_badge("run", state) }}</td></tr>{% endfor %}</tbody>
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(title="Dense Table", flush=true) %}
+{% call ui.table(dense=true) %}
+  <thead><tr><th>Run</th><th class="num">Flows</th></tr></thead>
+  <tbody>{% for run_id, _state, _duration, flows in table_rows %}<tr><td><code>{{ run_id }}</code></td><td class="num">{{ flows }}</td></tr>{% endfor %}</tbody>
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(title="Loading Table", flush=true) %}
+{% call ui.table() %}
+  <thead><tr><th>Run</th><th>State</th><th class="num">Duration</th><th class="num">Flows</th><th class="actions"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for _ in range(3) %}
+    <tr><td>{{ ui.skeleton("text") }}</td><td>{{ ui.skeleton("badge") }}</td><td class="num">{{ ui.skeleton("text") }}</td><td class="num">{{ ui.skeleton("text") }}</td><td class="actions"></td></tr>
+  {% endfor %}
+  </tbody>
+{% endcall %}
+{% endcall %}
+
+{% call ui.card(title="Failed Table") %}
+{% call ui.banner("danger", title="Could not read the runs") %}The results directory is not readable: permission denied. Check its permissions, then reload the page.{% endcall %}
+{% endcall %}
+
+{% call ui.card(title="Empty Table", flush=true) %}
+{{ ui.empty_state("Runs you start will appear here.") }}
+{% endcall %}
+
+{% call ui.card(title="Pager") %}
+<div class="design-stack">
+  {{ ui.pager(1, 9, next_attrs={"data-page": "2"}) }}
+  {{ ui.pager(4, 9, prev_attrs={"data-page": "3"}, next_attrs={"data-page": "5"}) }}
+  {{ ui.pager(9, 9, prev_attrs={"data-page": "8"}) }}
+</div>
+{% endcall %}
+
+{% call ui.card(title="Dialog") %}
+<div class="design-stack">
+<div class="design-dialog-frame">
+  {% set foot %}{{ ui.button("Cancel") }}{{ ui.command_button("deploy", "Deploy", "changes-lab", strength="solid") }}{% endset %}
+  {% call ui.dialog("Deploy lab1", icon=effects["changes-lab"][0], band="changes-lab", footer=foot, attrs={"open": ""}) %}
+    <p>Deploys site-a to 4 switches.</p>
+    {{ ui.kv_list([("Lab", "lab1"), ("Binding", "site-a")]) }}
+  {% endcall %}
+</div>
+<div class="design-dialog-frame">
+  {#- Not a lab command, so neither its icon nor its button is an effect's (#icons). -#}
+  {% set foot %}{{ ui.button("Cancel") }}{{ ui.button("Delete File", variant="danger") }}{% endset %}
+  {% call ui.dialog("Delete fabric.yaml", icon="circle-alert", width="sm", footer=foot, attrs={"open": ""}) %}
+    <p>The file is removed from the lab. This cannot be undone.</p>
+  {% endcall %}
+</div>
+</div>
+{% endcall %}
+{% endblock %}

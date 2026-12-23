@@ -1,0 +1,181 @@
+{#- One pipeline as vertical stages joined by a rail (ui-refinement.md#lab-page, Pipelines;
+    design-language.md#shell, "A sequence goes down the page"):
+
+      clos@s1                                            [Out of date]
+      o Inputs    spec  site  discovered                 [Discover]
+      | Bound     bound   The spec changed ...           [Build *]
+      o Deployed  deployed                               [Deploy] [Cleanup]
+                  deployed (by hash)                              [Cleanup]
+      Uses  credentials ...
+
+    A card (a region named by its heading) whose stages are one <ol>, each <li> named by its
+    stage heading. Every stage row is on one column template for the whole page (app.css
+    .stages), so the command column lines up down the right edge of every pipeline. The rail
+    and its dots are CSS; a stage whose note is stale (data-stale, from the status partial
+    or, for a deployed file, from the page) has a filled warning dot. Imported with
+    context: uses lab, href, effects, commands, runs_at_once, running, busy_key,
+    stale_deployed_text and ctx. A command this request may not run (``ctx.access``, the
+    action's permission_for) has no button; the stages say the same either way.
+
+    The page draws each pipeline's badge as "Checking" and its stage notes empty, for the
+    status partial to fill. An entry may instead carry the check's answer, drawn at once:
+    ``status`` (the badge's state and reason) and ``notes`` (a stale stage's reason, by
+    stage), as the gallery's specimens do (design.html). -#}
+{% import "_ui.html" as ui %}
+
+{#- A lab file as its node (ui.file_node: its kind's icon and its name, cut with an
+    ellipsis when its row is too narrow, its full name on hover and focus), a draft's mark
+    after the name; or, with no file, the missing-file text. -#}
+{% macro node(f, missing) -%}
+{% if f -%}
+{%- call ui.file_node(f.rel, href(f.rel), f.origin) -%}
+{%- if f.has_draft %}<span class="draft-mark" role="img" aria-label="has an unsaved draft"></span>{% endif -%}
+{%- endcall -%}
+{%- else -%}
+{{ ui.file_node(missing, missing=true) }}
+{%- endif %}
+{%- endmacro %}
+
+{#- A lab command's button: posts straight to /run when the command runs at once, else to
+    /confirm for its dialog. While a command runs, its own button is busy (``busy_key``,
+    lab_page_routes.running_key: the action and the label it acts on) and every other is
+    off, saying why. A command that cannot work here is off with its reason, ``blocked``
+    (a Build with no spec file to build from), whatever runs. -#}
+{#- ``include`` is a selector of fields the button posts with its values (hx-include): a
+    Smoke Test's workload choice. -#}
+{% macro command(action, text, cmd, vals, attention=false, show_phrase=none, blocked=none, note=none, include=none) -%}
+{%- if permission_for(action) is none or ctx.access.can(permission_for(action)) -%}
+{%- if runs_at_once(action, cmd) -%}
+{%- set attrs = {"hx-post": "/labs/" ~ lab.id ~ "/run", "hx-target": "#command-output", "hx-swap": "innerHTML"} -%}
+{%- else -%}
+{%- set attrs = {"hx-post": "/labs/" ~ lab.id ~ "/confirm", "hx-target": "#command-dialog", "hx-swap": "innerHTML"} -%}
+{%- endif -%}
+{%- set is_busy = busy_key and busy_key == (action, vals.get("label", "")) -%}
+{%- if is_busy %}{% set attrs = dict(attrs, **{"data-busy": ""}) %}{% endif -%}
+{%- if include %}{% set attrs = dict(attrs, **{"hx-include": include}) %}{% endif -%}
+{{ ui.command_button(action, text, cmd.effect, strength="quiet", attrs=attrs, hx_vals=dict(vals, action=action), disabled=(blocked or running is not none) and not is_busy, busy=is_busy, tip=running_tip(true) if is_busy else (blocked or running_tip()), note=note, attention=attention, show_phrase=show_phrase) }}
+{%- endif -%}
+{%- endmacro %}
+
+{#- Why the command buttons are off, the running command named; or, for that command's
+    own button (``busy``), what it is doing. command_button puts it after the button's own
+    name and phrase (P7). -#}
+{% macro running_tip(busy=false) -%}
+{%- if running %}{% if busy %}Running in this lab{% else %}Off while {{ running.action | capitalize }} runs in this lab{% endif %}{% endif -%}
+{%- endmacro %}
+
+{#- A stage's note: the status partial (_lab_status.html) replaces it out of band. A stale
+    one carries data-stale (the rail's warning dot, the attention mark on the stage's
+    Build) and its reason in words, beside the stage's file. -#}
+{% macro stage_note(id, stale=false, text="", oob=false) -%}
+<span class="stage-note" id="{{ id }}"{% if stale %} data-stale{% endif %}{% if oob %} hx-swap-oob="true"{% endif %}>{% if stale %}{{ text }}{% endif %}</span>
+{%- endmacro %}
+
+{#- The Bound stage's Preview, beside its Build: drawn empty,
+    and filled out of band by the status partial (_lab_status.html) when the check says the
+    bound file is stale or adopted. ``button`` is that Preview. It is drawn on a read-only
+    studio too, as a preview writes nothing; only its dialog's Accept needs an editable one.
+    It sits right of Build, where Cleanup sits on the Deployed stage, and an empty one is
+    not drawn (app.css). -#}
+{% macro preview_slot(sid, button=none, oob=false) -%}
+<span class="preview-slot" id="{{ sid }}-preview"{% if oob %} hx-swap-oob="true"{% endif %}>{% if button %}{{ button }}{% endif %}</span>
+{%- endmacro %}
+
+{#- The Bound stage's Build in its slot, which the status partial (_lab_status.html) draws
+    again out of band with the out-of-date check's answer: drawn off ("Checking ...") until
+    then, off when the bound file is current (a rebuild would write the same topology), else
+    on, its tip saying a live deploy goes out of date (``note``). The slot takes the stage's
+    first command column (app.css), as the bare button did. -#}
+{% macro build_slot(entry, blocked=none, note=none, oob=false) -%}
+<span class="build-slot" id="build-slot-{{ entry.sid }}"{% if oob %} hx-swap-oob="true"{% endif %}>
+{%- if commands.build %}{{ command("build", "Build", commands.build, entry.vals, blocked=blocked, note=note) }}{% endif -%}
+</span>
+{%- endmacro %}
+
+{#- One stage row: its heading (the item's name), then its lines (the caller). ``warn``
+    fills its rail dot in the warning colour for a reason the stage itself shows in words
+    (Inputs with no spec file), as a stale note's data-stale does. -#}
+{% macro stage(sid, key, name, warn=false) -%}
+<li class="stage" aria-labelledby="{{ sid }}-{{ key }}"{% if warn %} data-warn{% endif %}>
+  <h4 class="stage-name" id="{{ sid }}-{{ key }}">{{ name }}</h4>
+  {{ caller() }}
+</li>
+{%- endmacro %}
+
+{% macro stages(entry) -%}
+{%- set p = entry.p -%}
+{%- set sid = entry.sid -%}
+{%- set status = entry.status or {"state": "pending"} -%}
+{%- set notes = entry.notes or {} -%}
+{#- The pending badge is replaced out-of-band by the status partial (_lab_status.html).
+    The heading takes focus from static/lab.js (tabindex -1) when a redraw loses the
+    command button that had it; lab.js finds the pipeline as section.pipeline by its id. -#}
+{#- Collapsible: the header (name, status) is the details' summary,
+    the rest its body; open when the lab has one pipeline (``entry.open``), and static/lab.js
+    keeps what the user opened or closed across redraws. -#}
+{%- call ui.card(el="section", attrs={"class": "pipeline", "id": "pipeline-" ~ sid, "aria-labelledby": sid ~ "-name"}) %}
+<details class="pipeline-details"{% if entry.open %} open{% endif %}>
+<summary class="pipeline-header">
+  <span class="pipeline-title">{{ ui.icon("chevron-right", size="sm") }}<h3 class="card-title" id="{{ sid }}-name" tabindex="-1">{{ p.label }}</h3></span>
+  {{ ui.status_badge("pipeline", status.state, reason=status.reason, id=sid) }}
+</summary>
+{#- The setup guide's place (_lab_guide.html fills it out of band): a line's skeleton until
+    then, as a guide that has passed its smoke test folds into one line. -#}
+{%- if entry.guide_slot %}
+<div id="{{ entry.guide_slot }}" class="pipeline-guide">{{ ui.skeleton("text", 1) }}</div>
+{%- endif %}
+<ol class="stages">
+  {% call stage(sid, "inputs", "Inputs", warn=entry.no_spec) %}
+  <div class="stage-line">
+    <div class="stage-files">{{ node(p.spec, "no spec file") }}
+    {%- if entry.builtin_site %} {{ ui.tag("built-in site " ~ p.site, tip="Core's own site: it has no file to edit or discover") }}
+    {%- else %} {{ node(p.site_file, "no site file") }} {{ node(p.discovered, "not discovered yet") }}{% endif %}</div>
+    <div class="stage-commands">{% if commands.discover and p.site_file %}{{ command("discover", "Discover", commands.discover, entry.vals) }}{% endif %}</div>
+  </div>
+  {% endcall %}
+  {% call stage(sid, "bound", "Bound") %}
+  <div class="stage-line">
+    <div class="stage-files">{{ node(p.bound, "not built yet") }} {{ stage_note(entry.bound_note, "bound" in notes, notes.bound) }}</div>
+    <div class="stage-commands">{{ build_slot(entry, blocked=entry.build_blocked if entry.build_blocked is defined else entry.no_spec, note=entry.build_note) }}{{ preview_slot(sid) }}</div>
+  </div>
+  {% endcall %}
+  {% call stage(sid, "deployed", "Deployed") %}
+  {#- Deploy is off while a deploy is live (deployed or failed): Cleanup comes first, and a
+    stale deployed file's attention mark is on its Cleanup, the next step. With nothing
+    live, a stale pipeline's mark stays on Deploy. -#}
+{%- set deploy %}{% if commands.deploy and p.bound %}{{ command("deploy", "Deploy", commands.deploy, entry.vals, attention=entry.stale_deployed and not entry.deploy_blocked, blocked=entry.deploy_blocked) }}{% endif %}{% endset %}
+  {% for d in entry.deployed %}
+  <div class="stage-line">
+    <div class="stage-files">{{ node(d.link.file, "") }}
+      {%- if d.link.destroyed %} {{ ui.tag("destroyed") }}{% else %} {{ ui.tag(d.link.state) }}{% endif %}
+      {%- if d.link.linked_by == "hash" %} {{ ui.tag("by hash", tip="named apart from its bound file; linked by the bound file's recorded hash") }}{% endif %}
+      {%- if d.link.stale %} <span class="stage-reason">{{ stale_deployed_text }}</span>{% endif %}</div>
+    <div class="stage-commands">{% if loop.first %}{{ deploy }}{% endif %}
+      {%- if commands.cleanup and not d.link.destroyed %}{{ command("cleanup", "Cleanup", commands.cleanup, d.vals, attention=d.link.stale) }}{% endif %}
+      {#- Mark Destroyed (core's forget), under Cleanup: for a deploy Cleanup cannot remove.
+          It writes only the deployed file, and its confirmation lists what is left. -#}
+      {%- if commands.forget and not d.link.destroyed %}{{ command("forget", "Mark Destroyed", commands.forget, d.vals) }}{% endif %}</div>
+  </div>
+  {% else %}
+  <div class="stage-line">
+    <div class="stage-files">{{ ui.file_node("not deployed", missing=true) }}</div>
+    <div class="stage-commands">{{ deploy }}</div>
+  </div>
+  {% endfor %}
+  {{ stage_note(entry.deployed_note, entry.stale_deployed) }}
+  {% endcall %}
+</ol>
+{% if p.shared or entry.plugins %}
+<footer class="pipeline-footer">
+  {% if p.shared %}<span class="pipeline-footer-label">Uses</span>
+  {% for f in p.shared %}{{ node(f, "") }}{% endfor %}{% endif %}
+  {% for pf in entry.plugins %}
+  <span class="pipeline-plugin"><span class="pipeline-footer-label">Plugin {{ pf.file.plugin }} for the site</span>
+    {{ ui.file_node(pf.file.label, pf.href, pf.file.origin) }}
+    {%- if not pf.file.inside_lab %} {{ ui.tag("read-only", tip="outside the lab, so read-only") }}{% endif %}</span>
+  {% endfor %}
+</footer>
+{% endif %}
+</details>
+{%- endcall %}
+{%- endmacro %}

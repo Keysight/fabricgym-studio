@@ -1,0 +1,39 @@
+{#- The content of a lab's ``#command-output`` (lab.html; ui-refinement.md#command-progress):
+    the task panel of its running or last command, after a studio restart read back from
+    the state directory. static/task.js updates a running panel in place (state, step line,
+    appended output) and, once the run ends, fetches this again into ``#command-output``
+    (``final_target``), which it fills and never replaces, so the partial is never nested.
+    Its ``done_event`` refreshes the page's pipelines then. When deploy stops on a warning it
+    may accept, the panel's footer offers to run it again, accepting the warning. When no
+    command has run in the lab, it is empty: no panel is drawn. -#}
+{% import "_ui.html" as ui %}
+{#- An error only comes in the reply to the user's own run (a refused one), never in a poll:
+    it is a failure answering their action, so it is announced assertively. -#}
+{% if error %}{% call ui.banner("danger") %}{{ error }}{% endcall %}{% endif %}
+{% if task %}
+{%- set footer -%}
+{%- if acceptance -%}
+{#- The button names the command and its target, as its first confirmation did ("Deploy
+    leaf@s1 Anyway"); the banner's title is the warning's own last output line, else the
+    words it had (R-F2-3). The panel above stays failed (ui-refinement.md#command-progress). -#}
+{%- set accept = ui.command_button(task_action, acceptance.label, acceptance.effect, strength="solid",
+    attrs={"hx-post": "/labs/" ~ lab.id ~ "/run", "hx-target": "#command-output", "hx-swap": "innerHTML"}, hx_vals=acceptance.vals) -%}
+{#- Drawn once the run has ended, by a load or by task.js's redraw after a poll. The banner
+    is no live region; task.js says its data-task-announce after the redraw, politely. -#}
+{%- call ui.banner("warning", title=acceptance.title or (task_action | capitalize) ~ " stopped on the warning above", actions=accept, live="off",
+    attrs={"data-task-announce": (task_action | capitalize) ~ " stopped on a warning; it can run again, accepting the warning."}) -%}
+  Run it again, accepting the warning?
+{%- endcall -%}
+{%- elif namespace_changed -%}
+{%- call ui.banner("warning", title="Plugin namespace changed", live="off") -%}{{ namespace_changed_note }}{%- endcall -%}
+{%- elif restored -%}
+<p class="muted">Last output, from before the studio restarted.</p>
+{%- endif -%}
+{%- endset -%}
+{#- Sticky while it runs: lab.html's #command-output, its host, then stays under the top bar
+    (app.css); task.js's end state and final redraw, drawn without it, let it go. -#}
+{#- A finished Create's panel opens the file it made (lab_page_routes._made). -#}
+{%- set edit = ui.link_button("Edit", made.href, size="sm") if made else none %}
+{{ ui.task_panel(task, actions=edit, footer=footer if (acceptance or namespace_changed or restored) else none, final_target="#command-output", done_event="lab-changed",
+    detail_command=("fabricgym " ~ argv) if argv else none, sticky=task.state == "running") }}
+{% endif %}

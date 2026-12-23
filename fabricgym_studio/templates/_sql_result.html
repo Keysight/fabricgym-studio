@@ -1,0 +1,28 @@
+{% import "_ui.html" as ui %}
+{% if error %}
+{% call ui.banner("danger", title="The query failed") %}{% call ui.well() %}{{ error }}{% endcall %}{% endcall %}
+{% else %}
+{% if truncated %}{{ ui.banner("warning", title="Row cap hit: showing the first " ~ count ~ " rows.") }}{% endif %}
+{#- The query this result shows, for its pager (RD6): Next and Previous page it, not the
+    editor's text or the form's scope and runs, which the user may have changed since. -#}
+<div id="sql-shown" hidden>
+  <input type="hidden" name="sql" value="{{ sql }}">
+  <input type="hidden" name="scope" value="{{ scope }}">
+  <input type="hidden" name="runs" value="{{ runs }}">
+</div>
+{% call ui.card(flush=true, attrs={"class": "sql-result"}) %}
+{% call ui.table(dense=true, nowrap=true) %}
+  <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+{% endcall %}
+{#- The card's footer: rows and the time the query took (ui-refinement.md#other-waits, RD5),
+    then the pager. -#}
+<div class="sql-result-footer">
+<p class="result-summary">{{ count }} row{{ "s" if count != 1 }} · {{ took }}</p>
+{%- set more = {"hx-post": "/partials/sql-result", "hx-include": "#sql-shown", "hx-target": "#result"} -%}
+{{ ui.pager(page + 1, pages,
+    prev_attrs=more if page > 0 else none, prev_vals={"page": page - 1},
+    next_attrs=more if page + 1 < pages else none, next_vals={"page": page + 1}) }}
+</div>
+{% endcall %}
+{% endif %}

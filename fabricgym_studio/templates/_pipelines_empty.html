@@ -1,0 +1,13 @@
+{#- The empty Pipelines state's sentence (lab.html, and _lab_guide.html once lab status says
+    the lab has no pipeline). What to do first follows what Create offers: its Pipeline row,
+    else the kinds still to create (``to_create``), else nothing to point at. -#}
+{% macro pipelines_empty_text(may_run, pipeline_row, to_create) -%}
+{%- set start = "a pipeline starts when a spec and a site are built together" -%}
+{%- if may_run and pipeline_row -%}
+No pipelines yet. {{ start[:1] | upper ~ start[1:] }}: use Create below.
+{%- elif may_run and to_create -%}
+No pipelines yet. Create a {{ to_create | join(" and a ") }} below; {{ start }}.
+{%- else -%}
+No pipelines yet. {{ start[:1] | upper ~ start[1:] }}.
+{%- endif -%}
+{%- endmacro %}

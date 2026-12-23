@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ title }} · FabricGym results{% endblock %}
+{#- A page route's error (errors.py): the page header, then one danger banner holding the
+    failure verbatim and the way back as its action (ui-refinement.md#results). -#}
+{% block content %}{{ ui.page_header(title) }}
+{% call ui.banner("danger", title=status ~ " " ~ title, actions=ui.link_button("Back to Test Runs", "/")) %}{% call ui.well() %}{{ detail }}{% endcall %}{% endcall %}
+{% endblock %}

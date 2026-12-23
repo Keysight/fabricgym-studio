@@ -1,0 +1,57 @@
+{#- The shell (docs/designs/design-language.md#shell): the top bar, the page progress
+    line, the failure banner, the content column, and the toast and live regions that
+    static/app.js drives (ui-refinement.md#feedback); the script shows and fills them, and
+    builds no markup.
+    Blocks: title, assets (a page's Plotly or CodeMirror, loaded before app.css so its
+    overrides of vendor CSS win), head, width ("full" opts out of the 1440 px column),
+    content. -#}
+{% import "_ui.html" as ui -%}
+{#- Declared, never drawn: main reads it through self.width(). -#}
+{%- if false %}{% block width %}{% endblock %}{% endif -%}
+<!doctype html>
+<html lang="en" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {#- htmx drops 4xx/5xx bodies by default; swap them so error cards show in place. #}
+  <meta name="htmx-config" content='{"responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "[45]..", "swap": true, "error": true}, {"code": "...", "swap": false}]}'>
+  <title>{% block title %}FabricGym results{% endblock %}</title>
+  {%- block assets %}{% endblock %}
+  <link rel="stylesheet" href="{{ asset['tokens.css'] }}">
+  <link rel="stylesheet" href="{{ asset['app.css'] }}">
+  <script src="/static/vendor/htmx.min.js"></script>
+  <script src="{{ asset['app.js'] }}" defer></script>
+  <script src="{{ asset['task.js'] }}" defer></script>
+  {%- block head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">{% include "_keysight_logo.html" %}<span>FabricGym</span></a>
+    <nav class="topbar-links" aria-label="Main">
+      {%- for key, label, href in [("runs", "Test Runs", "/"), ("methodologies", "Methodologies", "/methodologies"), ("labs", "Labs", "/labs"), ("sql", "SQL", "/sql")] %}
+      <a class="topbar-link" href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ label }}</a>
+      {%- endfor %}
+    </nav>
+    {%- set themes = [
+      {"value": "light", "label": "Light", "icon": "sun", "icon_only": true,
+       "attrs": {"data-theme-choice": "light", "class": "is-active" if theme == "light" else ""}},
+      {"value": "dark", "label": "Dark", "icon": "moon", "icon_only": true,
+       "attrs": {"data-theme-choice": "dark", "class": "is-active" if theme == "dark" else ""}},
+    ] %}
+    {{ ui.segmented(themes, theme, "Theme", attrs={"id": "theme-toggle", "class": "topbar-theme"}) }}
+  </header>
+  <div id="page-progress" class="page-progress" hidden></div>
+  {#- Outside main.content, so the column's stack rule never counts them while hidden. #}
+  <div class="shell-alert">
+    {%- for failure in ("unreachable", "error") %}
+    {%- with unreachable_attrs={"id": "studio-" ~ failure, "hidden": ""}, unreachable_live="auto" %}{% include "_studio_unreachable.html" %}{% endwith -%}
+    {%- endfor -%}
+  </div>
+  <main class="content{% if self.width() | trim == 'full' %} full{% endif %}">{% block content %}{% endblock %}</main>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  {{ ui.toast_template() }}
+  <div id="live" class="visually-hidden" aria-live="polite"></div>
+  {#- Failures are announced assertively (design-language.md#accessibility). #}
+  <div id="live-alert" class="visually-hidden" role="alert"></div>
+</body>
+</html>

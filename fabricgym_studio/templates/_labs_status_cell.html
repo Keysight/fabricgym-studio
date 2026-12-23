@@ -1,0 +1,34 @@
+{#- One lab's status (ui-refinement.md#labs-list), from a cell of lab_routes.early_status or
+    summary_cell: one badge, in one order of precedence for the Labs list and the lab's own
+    header (R-F2-4): a problem (its reason under it), a command running (its action and
+    elapsed time, which app.js ticks from data-started-at on the server's clock, data-now),
+    then, from the check (lab_routes.summary_cell's order): "Check failed" (its reason
+    beside it), the out-of-date count, "No pipelines" (muted words, no badge), the dash of
+    a lab with no check (an info tip beside it saying why, on hover and focus), "Up to
+    date". A failed check outranks a count from the deployed files alone, which deviates
+    from ui-refinement.md section 6.1's order (out of date first). In the header (``in_header``) the words that
+    are not a badge are left out (the page says them itself), and so is a problem's
+    reason, which is its banner's body. -#}
+{% import "_ui.html" as ui %}
+{% macro status_of(c, in_header=false) -%}
+{%- if c.kind == "problem" %}{{ ui.status_badge("lab", c.state, reason=none if in_header else c.reason, stacked=true) }}
+{%- elif c.kind == "running" %}
+{%- set label %}{{ c.text }} <span data-elapsed data-started-at="{{ c.started_at }}" data-now="{{ c.now }}">{{ c.elapsed }}</span>{% endset %}
+{{- ui.status_badge("task", "running", label=label) }}
+{%- elif c.kind == "ok" %}{{ ui.status_badge("lab", "ok") }}
+{%- elif c.kind == "stale" %}{{ ui.status_badge("pipeline", "stale", label=c.text ~ " out of date") }}
+{%- elif c.kind == "unknown" %}{{ ui.status_badge("pipeline", "error", reason=c.title) }}
+{%- elif in_header %}
+{%- elif c.kind == "empty" %}<span class="muted">{{ c.text }}</span>
+{%- else %}<span class="muted">{{ c.text }}</span>
+{%- if c.title %} {{ ui.icon_tip("info", "No out-of-date check", c.title, tone="info") }}{% endif %}
+{%- endif -%}
+{%- endmacro %}
+
+{#- The Labs list's status cell, or a skeleton while the counts partial has yet to tell
+    (``c`` none). The cell's id is the counts partial's out-of-band target. -#}
+{% macro status_cell(lab_id, c, oob=false) -%}
+<span id="lab-status-{{ lab_id }}" class="labs-status"{% if oob %} hx-swap-oob="true"{% endif %}>
+{%- if c is none %}{{ ui.skeleton("badge") }}{% else %}{{ status_of(c) }}{% endif -%}
+</span>
+{%- endmacro %}

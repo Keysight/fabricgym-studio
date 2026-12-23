@@ -1,0 +1,12 @@
+{
+  "format": 2,
+  "lab_dir": "/labs/demo",
+  "pipelines": [],
+  "edges": [],
+  "unpaired": [],
+  "no_lab_type": {
+    "reason": "the lab has no spec to read it from"
+  },
+  "init_blockers": [],
+  "warnings": []
+}

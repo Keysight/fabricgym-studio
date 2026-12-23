@@ -1,0 +1,16 @@
+{% import "_ui.html" as ui %}
+{#- The picker submits its form on change (data-autosubmit, static/app.js; RD7). -#}
+<form method="get">
+  <input type="hidden" name="runs" value="{{ run_ids | join(',') }}">
+  {% call ui.inline_field("Metric") %}<select name="metric" data-autosubmit>
+    <option value="">Pick a metric</option>
+    {% for m in metrics %}<option value="{{ m }}" {{ 'selected' if m == metric }}>{{ m }}</option>{% endfor %}
+  </select>{% endcall %}
+</form>
+{% if ts_error %}{% call ui.banner("danger", title="Timeseries could not be read") %}{% call ui.well() %}{{ ts_error }}{% endcall %}{% endcall %}
+{% elif metric %}
+{#- The header row is outside the polled body (run.html's panel cards). -#}
+{% call ui.card(title=metric, actions=ui.link_button("Show SQL", ts_sql_href, variant="quiet", size="sm")) %}
+  <div class="panel-body is-chart stack-sm" data-panel-body hx-get="/partials/compare-timeseries?runs={{ runs_qs }}&amp;metric={{ metric | urlencode }}" hx-trigger="{{ 'revealed, every 5s' if poll else 'revealed' }}" hx-swap="innerHTML">{{ ui.skeleton("chart") }}</div>
+{% endcall %}
+{% else %}{{ ui.empty_state("Pick a metric to draw its chart.") }}{% endif %}

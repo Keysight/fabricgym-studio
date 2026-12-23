@@ -1,0 +1,44 @@
+{% import "_ui.html" as ui %}
+{#- The runs table (ui-refinement.md#results), in its flush card, or the card's empty state:
+    no runs, or none matching the filters. Each row is a link to its run (app.js follows a
+    click anywhere in it); the pick, the reports count and the experiment chips stay their own
+    controls, and the pick's label fills its cell so a click that misses the box still picks.
+    A run id stays on one line, cut with its tip past a file node's width.
+    Polled: app.js keeps the picks, the table's scroll and the focused control across a swap. -#}
+<div class="stack-sm" hx-get="{{ self_url }}" hx-trigger="{{ poll }}" hx-target="#runs" hx-swap="innerHTML">
+{% if total == 0 %}
+{% call ui.card(flush=true) %}
+  {% if filtered %}{{ ui.empty_state("No runs match these filters.", icon="search") }}{% else %}{{ ui.empty_state("No runs under this results directory yet.") }}{% endif %}
+{% endcall %}
+{% else %}
+{% call ui.card(flush=true) %}
+{% call ui.table(attrs={"class": "runs"}) %}
+  <thead><tr><th><span class="visually-hidden">Pick</span></th><th>Run</th><th>Name</th><th>Workload</th><th>Fabric</th><th>State</th>
+    <th>Started (UTC)</th><th class="num">Duration</th><th class="num">Reports</th><th>Experiment</th>{% for t in extra_titles %}<th>{{ t }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr class="{{ r.state }}" data-row-link>
+      <td class="run-pick-cell"><label><input type="checkbox" class="run-pick" name="run" value="{{ r.run_id }}" aria-label="Pick {{ r.run_id }}"></label></td>
+      <td>{{ ui.truncated(r.run_id, href="/run/" ~ (r.run_id | urlencode), link_attrs={"data-row-target": ""}, attrs={"class": "run-id"}) }}{% set found = affected_by_run.get(r.run_id) %}{% if found %}
+        {%- set names %}{% for a in found %}{{ a.package or a.namespace }}{% if not loop.last %}, {% endif %}{% endfor %}{% endset %}
+        {{ ui.icon_tip("circle-alert", "Plugins missing", "Plugins not available in Studio: " ~ names, tone="warning") }}{% endif %}</td>
+      <td>{{ r.descriptive_name or "" }}</td>
+      <td>{{ r.workload or "" }}</td>
+      <td>{{ r.fabric or "" }}</td>
+      <td>{{ ui.status_badge("run", r.state, reason=r.reason) }}</td>
+      <td class="timestamp">{{ r.started.strftime("%Y-%m-%d %H:%M:%S") if r.started else "" }}</td>
+      <td class="num">{{ r.duration_s | duration if r.duration_s is not none else "" }}</td>
+      {% set applicable = report_titles.get(r.run_id, []) %}
+      <td class="num">{{ ui.truncated(applicable | length | string, href="/run/" ~ (r.run_id | urlencode) ~ "/reports", link_attrs={"class": "muted"} if not applicable else {}, tip=applicable | join(", ") if applicable else "No report applies to this run alone") }}</td>
+      <td>{% for c in experiment_chips.get(r.run_id, []) %}{{ ui.chip(c.label, c.href, title=c.title ~ ": " ~ c.runs ~ (" run" if c.runs == 1 else " runs"), truncate=true) }} {% endfor %}</td>
+      {% for t in extra_titles %}<td>{{ extra.get(r.run_id, {}).get(t, "") }}</td>{% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+{% endcall %}
+{% endcall %}
+{{ ui.pager(page + 1, pages,
+    prev_attrs={"hx-get": prev_url, "hx-target": "#runs", "hx-swap": "innerHTML"} if page > 0 else none,
+    next_attrs={"hx-get": next_url, "hx-target": "#runs", "hx-swap": "innerHTML"} if page + 1 < pages else none) }}
+{% endif %}
+</div>

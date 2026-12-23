@@ -1,0 +1,23 @@
+{% import "_ui.html" as ui %}
+{% from "_tree.html" import tree %}
+{#- Each section a card, its rows a key and value list (ui-refinement.md#results). -#}
+{% if sections is none %}
+<p class="muted">No manifest yet ({{ entry.state }}): it is written when the run finishes.</p>
+{%- set window -%}
+{% if probe.start_ms is not none %}{{ probe.start_ms }} – {{ probe.end_ms }} ms since epoch{% else %}no telemetry yet{% endif %}
+{%- endset %}
+{% call ui.card() %}{{ ui.kv_list([("State", ui.status_badge("run", entry.state)), ("Data window", window), ("Metrics seen", probe.metrics | length)]) }}{% endcall %}
+{% else %}
+<div class="stack">
+{% for s in sections %}
+{% call ui.card(title=s.title) %}
+  {% if s.rows %}{{ ui.kv_list(s.rows) }}
+  {% else %}<p class="muted">Not recorded</p>{% endif %}
+{% endcall %}
+{% endfor %}
+{% call ui.card(title="Manifest") %}
+{% if manifest_tree %}<div class="file-tree">{{ tree(manifest_tree) }}</div>
+{% else %}<p class="muted">The manifest is too large to draw. <a href="{{ manifest_href }}">Open it in the viewer</a></p>{% endif %}
+{% endcall %}
+</div>
+{% endif %}

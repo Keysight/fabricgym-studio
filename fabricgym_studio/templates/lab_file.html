@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ path }} · Labs{% endblock %}
+{% block head %}
+{%- if page %}
+<link rel="stylesheet" href="{{ asset['vendor/editor/editor.css'] }}">
+<script src="{{ asset['vendor/editor/editor.js'] }}" defer></script>
+{%- endif %}
+<script src="{{ asset['lab.js'] }}" defer></script>
+{% endblock %}
+{% block content %}
+{%- set parent = (t.lab.name, "/labs/" ~ lab_id) if t.lab else ("Installation", "/labs/installation") -%}
+{%- set crumbs = t.crumbs or [("Labs", "/labs"), parent, (t.crumb, none)] -%}
+{% if fv %}
+{{ ui.page_header(t.crumb, crumbs=crumbs, badge=ui.tag(t.label | kind_title)) }}
+{% include "_file_view.html" %}
+{% else %}
+{#- docs/designs/ui-refinement.md#file-page: a column the window's height, its header held
+    under the top bar and the editor taking what the header, notes and problems leave. -#}
+{%- set save_actions -%}
+{%- if not reason -%}
+{#- The status line is the live region; static/lab.js fills it with a clone of one of these
+    (checking and saving spin, Saved has its check) and sets its words. -#}
+<span id="file-status" role="status"></span>
+<template id="file-status-kinds">
+  {{- ui.inline_status("neutral", "", spin=true, attrs={"data-status": "busy"}, live="off") -}}
+  {%- for tone in ("neutral", "success", "warning", "danger") %}{{ ui.inline_status(tone, "", attrs={"data-status": tone}, live="off") }}{% endfor -%}
+</template>
+{#- Off until the text differs, by aria-disabled so it keeps the focus after a keyboard
+    Save (static/lab.js ignores it while off). Cmd or Ctrl+S anywhere on the page clicks it
+    (lab.js); its tip names the key in the platform's words. -#}
+{{ ui.button("Save", variant="primary", tip="Save · " ~ save_shortcut, attrs={"id": "file-save", "aria-disabled": "true", "aria-keyshortcuts": "Control+S Meta+S"}) }}
+{%- endif -%}
+{%- endset -%}
+<div class="file-page">
+<div class="file-head" data-file-head>
+{{ ui.page_header(t.crumb, crumbs=crumbs, badge=ui.tag(t.label | kind_title), actions=save_actions if not reason else none) }}
+</div>
+{#- One note before the editor: why the file is read-only and what to do (info when that is
+    routine, lab_file_routes.ROUTINE_NEXT_STEP), the shipped fact joining it. -#}
+{#- A generated file's note offers Edit Anyway (lab_file_routes._overridable): the page
+    again, editable, its kind's warning in this note's place and Stop Editing to go back. -#}
+{%- set anyway %}{% if edit_anyway %}{{ ui.link_button("Edit Anyway", edit_anyway, size="sm") }}{% endif %}{% endset -%}
+{% if reason %}{% call ui.banner(reason_tone, attrs={"id": "file-read-only"}, actions=anyway if edit_anyway else none) %}<p>{{ reason }}.{% if reason_next %} {{ reason_next }}{% endif %}</p>{% if shipped_note %}<p>{{ shipped_note }}.</p>{% endif %}{% endcall %}
+{% elif override_risk %}
+{%- set back %}{{ ui.link_button("Stop Editing", stop_editing, size="sm", attrs={"id": "override-stop"}) }}{% endset -%}
+{% call ui.banner("warning", title="Editing a generated file", actions=back, attrs={"id": "file-override"}) %}<p>{{ override_risk }}</p>{% endcall %}
+{% elif shipped_note %}{% call ui.banner("info", attrs={"id": "shipped-note"}) %}{{ shipped_note }}.{% endcall %}{% endif %}
+{#- The masked note is a caution (the values can still be revealed): warning, not info. -#}
+{% if mask_note %}{% call ui.banner("warning", attrs={"id": "mask-note"}) %}{{ mask_note }}{% endcall %}{% endif %}
+{% if has_draft %}
+{#- On a read-only page the draft can only be discarded (static/lab.js), and only by a studio
+    that writes: elsewhere Discard is off with why. -#}
+{%- set discard %}{{ ui.button("Discard", attrs={"id": "draft-discard"}, disabled=not can_discard, tip=none if can_discard else read_only_tip) }}{% endset -%}
+{%- set draft_actions %}{% if not reason %}{{ ui.button("Restore", attrs={"id": "draft-restore"}) }} {% endif %}{{ discard }}{% endset -%}
+{{ ui.banner("warning", title="A draft from an earlier edit sits beside this file", actions=draft_actions, attrs={"id": "draft-banner"}) }}
+{% endif %}
+{% if not reason %}
+{#- The way out first, the danger action last, as the dialogs order them. -#}
+{%- set conflict_actions %}{{ ui.button("Reload", attrs={"id": "conflict-reload"}) }} {{ ui.button("Overwrite", variant="danger", attrs={"id": "conflict-overwrite"}) }}{% endset -%}
+{% call ui.banner("warning", title="The file changed on disk since this edit began", actions=conflict_actions, attrs={"id": "file-conflict", "hidden": ""}) %}
+  <p>Reload discards the editor's text and opens the file as it is now; Overwrite replaces it with what is in the editor.</p>
+  <details><summary>The file on disk</summary>{% call ui.well(attrs={"id": "conflict-disk"}) %}{% endcall %}</details>
+{% endcall %}
+{#- lab.js lists each problem with a clone of one of these, one row either way: a line's
+    problem is a quiet button that jumps to it, the line its leading token. The card is always
+    drawn, its body one box of fixed height (scrolling past it), so the editor below never
+    moves as problems come and go; with none, the box says so. -#}
+{%- set issue_words %}<span class="file-issue-at" data-issue-at></span> <span data-issue-message></span>{% endset -%}
+{% call ui.card(title="Schema Problems", attrs={"id": "file-issues", "class": "file-issues"}) %}
+<div class="file-issue-box"><p class="file-issue-none muted" data-issue-none>Checking…</p><ul class="file-issue-list" data-issue-list></ul></div>
+<template id="file-issue-kinds"><li class="file-issue">{{ ui.button(issue_words, variant="quiet", size="sm", wrap=true, attrs={"data-issue-jump": ""}) }}</li><li class="file-issue" data-issue-text><span data-issue-message></span></li></template>
+{% endcall %}
+{#- How to ask for suggestions where typing does not bring them up (docs/usage.md). -#}
+{% if page.schema %}<p class="editor-hint muted" id="editor-hint">Suggestions appear as you type; on an empty line, press <kbd>Ctrl</kbd>+<kbd>Space</kbd>.</p>{% endif %}
+{% endif %}
+<div id="file-editor"></div>
+</div>
+{% if override_risk %}
+{#- Stop Editing with changes not saved (static/lab.js opens it): save them and stop, discard
+    them (and the draft beside the file), or keep editing. Without changes the link just goes. -#}
+{%- set stop_footer -%}
+{{ ui.button("Keep Editing", attrs={"data-close-dialog": "", "autofocus": ""}) }}
+{{ ui.button("Discard Changes", variant="danger", attrs={"id": "stop-discard"}) }}
+{{ ui.button("Save and Stop", variant="primary", attrs={"id": "stop-save"}) }}
+{%- endset -%}
+{% call ui.dialog("Save your changes before you stop?", icon="triangle-alert", footer=stop_footer, attrs={"id": "stop-editing"}) %}
+<p>The editor has changes that are not saved. Save and Stop writes them to this generated file, as Save does; Discard Changes drops them and the draft beside the file.</p>
+{% endcall %}
+{% endif %}
+<script type="application/json" id="file-data">{{ page | tojson }}</script>
+{% endif %}
+{% endblock %}

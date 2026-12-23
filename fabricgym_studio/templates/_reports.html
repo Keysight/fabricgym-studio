@@ -1,0 +1,11 @@
+{% import "_ui.html" as ui %}
+{#- A run's Reports tab: the reports saved in the run, a table in a card whose rows open the
+    report (app.js data-row-link), then the reports area, rendered on demand. -#}
+{% if reports %}{% call ui.card(title="Saved Reports", flush=true) %}{% call ui.table(attrs={"class": "saved-reports"}) %}
+  <thead><tr><th scope="col">Report</th><th scope="col">Verdict</th></tr></thead>
+  <tbody>{% for r in reports %}
+    <tr data-row-link><td><a href="{{ r.href }}" data-row-target>{{ r.title }}</a></td><td>{% if r.verdict %}{{ ui.status_badge("verdict", r.verdict) }}{% endif %}</td></tr>
+  {% endfor %}</tbody>
+{% endcall %}{% endcall %}{% endif %}
+<div id="run-reports" class="stack" hx-get="/partials/run-reports?run={{ entry.run_id | urlencode }}" hx-trigger="load"
+     hx-swap="innerHTML">{{ ui.skeleton("text", lines=3) }}</div>

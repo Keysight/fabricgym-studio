@@ -1,0 +1,36 @@
+{#- The out-of-date check's result, all of it out of band (the request swaps nothing):
+    - the header's summary (lab.html's #lab-summary, a skeleton until now): the lab's
+      status as the Labs list's cell has it, ``summary`` (_labs_status_cell.html's
+      status_of, one precedence: a command running, then summary_cell's order, Check
+      failed with its reason, the out-of-date count, Up to date; a failed check outranks
+      a count from the deployed files alone, unlike section 6.1's order); nothing for a lab
+      with no pipelines or no check;
+    - each pipeline's header badge, onto its "Checking" placeholder (an empty element when
+      the pipeline is quiet, so the placeholder always ends);
+    - each pipeline's Bound and Deployed stage notes (_pipeline.html's stage_note): a stale
+      one carries data-stale, which draws its rail dot and the attention mark on the
+      stage's Build (app.css), and the reason in words beside its file;
+    - each pipeline's Preview slot (_pipeline.html's preview_slot): the Preview button when
+      the check says its bound file is stale or adopted (``preview``, its names), which opens
+      the preview dialog (_preview_dialog.html) where the confirmations open, an empty slot
+      otherwise. It is the local level's colour and icon, worded "writes nothing";
+    - the note under the Pipelines heading (there are pipelines): why nothing is checked,
+      when the installation describes no check. -#}
+{% import "_ui.html" as ui %}
+{% from "_pipeline.html" import preview_slot, stage_note, build_slot with context %}
+{% from "_labs_status_cell.html" import status_of %}
+<span id="lab-summary" hx-swap-oob="true">{% if summary %}{{ status_of(summary, in_header=true) }}{% endif %}</span>
+{% for s in statuses -%}
+{{ ui.status_badge("pipeline", s.status, reason=s.reason, id=s.id, attrs={"hx-swap-oob": "true"}) }}
+{% for n in s.notes %}{{ stage_note(n.id, n.stale, n.text, oob=true) }}
+{% endfor %}
+{%- set button %}{% if s.preview %}{{ ui.command_button("preview", "Preview", "local", phrase=writes_nothing,
+    attrs={"hx-get": "/partials/labs/" ~ lab.id ~ "/preview", "hx-target": "#command-dialog", "hx-swap": "innerHTML"}, hx_vals=s.preview) }}{% endif %}{% endset %}
+{{ preview_slot(s.id, button, oob=true) }}
+{%- endfor %}
+{#- Each pipeline's Build with the check's answer (_pipeline.html's build_slot). -#}
+{% for b in builds %}{{ build_slot(b.entry, blocked=b.blocked, note=b.note, oob=true) }}
+{% endfor %}
+{% if statuses %}<div id="pipelines-note" class="pipelines-note" hx-swap-oob="true">
+{%- if no_check %}<p class="muted">{{ no_check }}</p>{% endif -%}
+</div>{% endif %}

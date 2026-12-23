@@ -1,0 +1,39 @@
+{
+  "format": 2,
+  "lab_dir": "/labs/demo",
+  "pipelines": [],
+  "edges": [
+    {
+      "from_path": "sites/clab.yaml",
+      "field": "inventory/credentials",
+      "to_path": null,
+      "to_entry": "CHANGE-ME",
+      "resolved": false
+    },
+    {
+      "from_path": "sites/clab.yaml",
+      "field": "where",
+      "to_path": "platforms/containerlab.yaml",
+      "to_entry": null,
+      "resolved": true
+    }
+  ],
+  "unpaired": [
+    {
+      "kind": "site",
+      "path": "sites/clab.yaml",
+      "state": "present",
+      "reason": "no bound file is built from it, and no spec pairs with it by name",
+      "field": null,
+      "scaffold": null,
+      "why": "containerlab labs need no site file; they build on the built-in local site"
+    }
+  ],
+  "no_lab_type": {
+    "reason": "the lab has no spec to read it from"
+  },
+  "init_blockers": [
+    "sites/clab.yaml is not used in any pipeline; remove it or pair it first"
+  ],
+  "warnings": []
+}

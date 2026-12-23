@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block assets %}
+  <link rel="stylesheet" href="/static/vendor/codemirror.min.css">
+  <script src="/static/vendor/codemirror.min.js"></script>
+  <script src="/static/vendor/sql.min.js"></script>
+{%- endblock %}
+{% block width %}full{% endblock %}
+{% block content %}
+<div class="sql-layout">
+  {#- The sidebar is a panel (ui-refinement.md#results): its body scrolls under the search,
+      which stays at the body's top. -#}
+  {% call ui.card(el="aside", title="Tables", flush=true, attrs={"class": "sidebar", "aria-label": "Tables"}) %}
+  <div class="sql-tables-body">
+    <div class="sql-tables-search"><input type="search" id="table-search" placeholder="Search tables" aria-label="Search tables"></div>
+    {% for schema, tables in grouped.items() %}
+    <details open data-schema="{{ schema }}"><summary>{{ schema }} ({{ tables | length }})</summary>
+      {% for t in tables %}
+      {% set names = t.columns | map("first") | list %}
+      {% set order = "TimeUnix" if "TimeUnix" in names else ("Timestamp" if "Timestamp" in names else "") %}
+      {% set qualified = schema ~ "." ~ t.name %}
+      {#- The tree stops at tables (and a metrics table's metrics), as in the
+          prototype; a pick shows the table's columns above the results. #}
+      {% set pick %}<a href="#" class="table-pick" data-table="{{ qualified }}" data-order="{{ order }}"><code>{{ t.name }}</code></a>{% if t.note %} {{ ui.icon_tip("circle-alert", "Build note", t.note, tone="warning") }}{% endif %}{% endset %}
+      {% if schema == "otel" and t.name.startswith("otel_metrics_") %}
+      <details class="schema-table" data-name="{{ qualified }}"{% if t.pending %} data-pending{% endif %}>
+        <summary>{{ pick }}</summary>
+        <div class="metric-names" hx-get="/partials/metrics/{{ t.name }}?runs={{ runs | urlencode }}" hx-trigger="toggle from:closest details.schema-table once">{{ ui.skeleton("text", 3) }}</div>
+      </details>
+      {% else %}
+      <div class="schema-table leaf" data-name="{{ qualified }}"{% if t.pending %} data-pending{% endif %}>{{ pick }}</div>
+      {% endif %}
+      <template class="table-info" data-table="{{ qualified }}">
+        <details class="table-info">
+          <summary><code>{{ qualified }}</code> · columns ({{ t.columns | length }}){% if t.grain %} · grain: {{ t.grain }}{% endif %}{% if t.pending %} · built on first query{% endif %}</summary>
+          <ul>{% for name, type in t.columns %}<li><code>{{ name }}</code> <span class="muted">{{ type }}{% if t.units.get(name) %} · {{ t.units[name] }}{% endif %}</span></li>{% endfor %}</ul>
+        </details>
+        {% if t.note %}<p class="table-note">{{ t.note }}</p>{% endif %}
+      </template>
+      {% endfor %}
+    </details>
+    {% endfor %}
+  </div>
+  {% endcall %}
+  <section class="stack-sm">
+    <form id="sql-form" hx-post="/partials/sql-result" hx-target="#result">
+      <textarea id="sql-editor" name="sql" rows="12">{{ sql }}</textarea>
+      {#- The editor's toolbar (ui-refinement.md#results): what the query runs over on the
+          left; Download CSV, then Run, primary and last, on the right. Run's shortcut is
+          its description, so it is read with the button. #}
+      {%- set actions %}{{ ui.link_button("Download CSV", "#", icon="download", attrs={"id": "csv-link"}) }}
+      <span class="muted kbd-hint" id="sql-run-hint"><kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd></span>
+      {{ ui.button("Run", variant="primary", type="submit", icon="play", attrs={"aria-describedby": "sql-run-hint"}) }}{% endset %}
+      {% call ui.toolbar(trail=actions) %}
+      {% call ui.inline_field("Runs") %}<select name="scope">
+        <option value="all" {{ 'selected' if scope == 'all' }}>all runs</option>
+        <option value="live">live runs</option>
+        <option value="picked" {{ 'selected' if scope == 'picked' }}>picked</option></select>{% endcall %}
+      <input type="text" name="runs" value="{{ runs }}" size="28" placeholder="run ids, comma-separated" aria-label="Picked runs" list="run-ids">
+      <datalist id="run-ids">{% for r in all_runs %}<option value="{{ r }}">{% endfor %}</datalist>
+      {% endcall %}
+    </form>
+    <div id="table-info"></div>
+    {#- A query's wait (ui-refinement.md#other-waits), shown by static/app.js: the skeleton
+        fills the result while the query runs, and the panel appears once it has run 2 s.
+        data-pending in the sidebar marks a table built on first use; a query naming one
+        says "Building <table>" as the panel's activity. -#}
+    <div id="sql-task" hidden>{{ ui.task_panel(sql_task) }}</div>
+    <template id="sql-skeleton">{{ ui.skeleton("rows", 8) }}</template>
+    <div id="result" class="stack-sm"></div>
+  </section>
+</div>
+{% endblock %}

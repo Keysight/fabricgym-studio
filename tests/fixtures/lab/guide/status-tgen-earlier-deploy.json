@@ -1,0 +1,245 @@
+{
+  "format": 2,
+  "lab_dir": "/labs/demo",
+  "pipelines": [
+    {
+      "fabric": "l2",
+      "site": "l2",
+      "platform": "physical-l2",
+      "endpoint": "keysight-aresone",
+      "bound": "bound/l2@l2.yaml",
+      "deployed": "deployed/l2@l2.yaml",
+      "needs": [
+        {
+          "kind": "fabric-spec",
+          "path": "specs/l2.yaml",
+          "state": "present",
+          "reason": null,
+          "field": null,
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "site",
+          "path": "sites/l2.yaml",
+          "state": "present",
+          "reason": null,
+          "field": null,
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "platform",
+          "path": "platforms/physical-l2.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "where",
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "credentials",
+          "path": "credentials/l2.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "credentials",
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "credentials",
+          "path": "credentials/l2.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "inventory/credentials",
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "credentials",
+          "path": "credentials/l2.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "inventory/chassis/credentials",
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "site",
+          "path": "sites/l2.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "inventory",
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "site",
+          "path": "sites/l2.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "inventory/chassis/host",
+          "scaffold": null,
+          "why": null
+        }
+      ],
+      "steps": [
+        {
+          "id": "shape",
+          "state": "done",
+          "blocked_by": null,
+          "action": "scaffold",
+          "reason": null,
+          "does": "Choose what kind of lab this is; that writes its spec and, if it needs one, its site."
+        },
+        {
+          "id": "first-test",
+          "state": "done",
+          "blocked_by": null,
+          "action": null,
+          "reason": null,
+          "does": "Pick the workload the smoke test runs; each fitting one is listed with what it still needs."
+        },
+        {
+          "id": "details",
+          "state": "done",
+          "blocked_by": null,
+          "action": null,
+          "reason": null,
+          "does": "Fill in what the map marks missing or broken in sites/l2.yaml."
+        },
+        {
+          "id": "discover",
+          "state": "done",
+          "blocked_by": null,
+          "action": "producer",
+          "reason": null,
+          "does": "Discover reads the switches sites/l2.yaml names and writes sites/l2.discovered.yaml."
+        },
+        {
+          "id": "build",
+          "state": "done",
+          "blocked_by": null,
+          "action": "producer",
+          "reason": null,
+          "does": "Build turns specs/l2.yaml and sites/l2.yaml into bound/l2@l2.yaml, the switch configs; nothing is pushed yet."
+        },
+        {
+          "id": "deploy",
+          "state": "done",
+          "blocked_by": null,
+          "action": "producer",
+          "reason": null,
+          "does": "Deploy pushes bound/l2@l2.yaml to the switches and writes deployed/l2@l2.yaml."
+        },
+        {
+          "id": "smoke",
+          "state": "next",
+          "blocked_by": null,
+          "action": "smoke",
+          "reason": "passed on an earlier deploy",
+          "does": "Smoke Test runs the first test on the deployed lab; it passes when traffic flows."
+        }
+      ],
+      "first_test": [
+        {
+          "workload": "keysight.kaidcb",
+          "plugin": "fabricgym-kaidcb",
+          "declared_drives": true,
+          "has_smoke": true,
+          "ready": true,
+          "missing": [],
+          "smoke_argv": [
+            "run",
+            "kaidcb",
+            "-t",
+            "/labs/demo/fabric/deployed/l2@l2.yaml",
+            "--sizes",
+            "512MB",
+            "--iteration",
+            "2",
+            "--tags",
+            "smoke=true"
+          ]
+        },
+        {
+          "workload": "otg.ccl",
+          "plugin": "fabricgym-otg",
+          "declared_drives": true,
+          "has_smoke": true,
+          "ready": true,
+          "missing": [],
+          "smoke_argv": [
+            "run",
+            "ccl",
+            "-t",
+            "/labs/demo/fabric/deployed/l2@l2.yaml",
+            "--sizes",
+            "512MB",
+            "--iteration",
+            "2",
+            "--timeout-s",
+            "900",
+            "--tags",
+            "smoke=true"
+          ]
+        }
+      ],
+      "smoke": {
+        "run_id": "2026-11-23T09-00-00",
+        "result_id": 4,
+        "workload": "otg.ccl",
+        "completed": true,
+        "traffic": true,
+        "reason": "throughput_gbps is 40",
+        "current_deploy": false,
+        "when": "2026-11-23T09-00-00+00:00"
+      },
+      "lab_type": "physical-l2+keysight-aresone",
+      "lab_type_title": "Real switches (L2 only) + keysight-aresone"
+    }
+  ],
+  "edges": [
+    {
+      "from_path": "bound/l2@l2.yaml",
+      "field": "credentials",
+      "to_path": "credentials/l2.yaml",
+      "to_entry": null,
+      "resolved": true
+    },
+    {
+      "from_path": "sites/l2.yaml",
+      "field": "credentials",
+      "to_path": "credentials/l2.yaml",
+      "to_entry": null,
+      "resolved": true
+    },
+    {
+      "from_path": "sites/l2.yaml",
+      "field": "inventory/chassis/credentials",
+      "to_path": "credentials/l2.yaml",
+      "to_entry": "aresone-admin",
+      "resolved": true
+    },
+    {
+      "from_path": "sites/l2.yaml",
+      "field": "inventory/credentials",
+      "to_path": "credentials/l2.yaml",
+      "to_entry": "sonic-admin",
+      "resolved": true
+    },
+    {
+      "from_path": "sites/l2.yaml",
+      "field": "where",
+      "to_path": "platforms/physical-l2.yaml",
+      "to_entry": null,
+      "resolved": true
+    }
+  ],
+  "unpaired": [],
+  "no_lab_type": null,
+  "init_blockers": [
+    "the lab already has a lab type"
+  ],
+  "warnings": []
+}

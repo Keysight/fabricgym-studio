@@ -1,0 +1,16 @@
+{#- One warning line per entry of `affected_plugins` (plugin_coverage.AffectedPlugin).
+    Optional `banner_prefix`: text shown in bold before each line (the compare page names the run). -#}
+{% import "_ui.html" as ui %}
+{% for a in affected_plugins %}
+{% call ui.banner("warning", attrs={"class": "plugin-banner"}) %}
+  {%- if banner_prefix %}<strong>{{ banner_prefix }}:</strong> {% endif -%}
+  {% if a.kind == "missing" -%}
+  This run was made with <b>{{ a.package }}{% if a.run_version %} {{ a.run_version }}{% endif %}</b>, which isn't installed in Studio. Its reports and charts may be missing data.
+  {%- elif a.kind == "incompatible" -%}
+  This run was made with <b>{{ a.package }} {{ a.run_version }}</b>; Studio has {{ a.studio_version }}. Its reports and charts may be missing data.
+  {%- else -%}
+  This run has data from the <b>{{ a.namespace }}</b> plugin, which isn't installed in Studio. Its reports and charts may be missing data.
+  {%- endif %}
+  <a href="{{ plugins_docs_url }}">How to add a plugin to Studio</a>
+{% endcall %}
+{% endfor %}

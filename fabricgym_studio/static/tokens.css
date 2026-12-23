@@ -1,0 +1,278 @@
+/* Studio's design tokens (docs/designs/design-language.md#foundations). This is the
+   only file that writes a literal colour, length, radius, shadow or duration; every
+   other stylesheet uses these names (tests/test_design_tokens.py holds both rules and
+   the contrast of every pair the language uses).
+
+   Light and dark themes are picked by <html data-theme> (the header toggle sets a
+   cookie the server reads). Non-colour tokens appear only in the first block. */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/static/vendor/inter/InterVariable.woff2") format("woff2");
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces and lines. */
+  --surface-page: #f5f6f8;
+  --surface-raised: #ffffff;
+  --surface-sunken: #eceef2;
+  --surface-overlay: #ffffff;
+  --surface-hover: #eef0f4;
+  --border: #d9dce3;
+  --border-subtle: #e8eaef;
+  --border-strong: #868d9b;
+  /* A loading block and the sheen that sweeps it (#progress). */
+  --skeleton: #e4e7ec;
+  --skeleton-sheen: #f3f4f7;
+
+  /* Text. --text-subtle is for placeholders, disabled text and the empty state's icon. */
+  --text: #1a1d23;
+  --text-muted: #5c6370;
+  --text-subtle: #737a89;
+  --link: #1f5fc4;
+
+  /* Accent, and the colours that sit on it or on danger. */
+  --accent: #2468d0;
+  /* Hover and pressed are one and two steps darker in light, lighter in dark (bar the
+     dark accent: see the dark block). */
+  --accent-hover: color-mix(in srgb, var(--accent) 85%, #000000);
+  --accent-pressed: color-mix(in srgb, var(--accent) 72%, #000000);
+  --on-accent: #ffffff;
+  --focus-ring: var(--accent);
+  --on-danger: #ffffff;
+  --danger-hover: color-mix(in srgb, var(--danger-fg) 85%, #000000);
+  --danger-pressed: color-mix(in srgb, var(--danger-fg) 72%, #000000);
+  /* Hover and pressed on a control with no fill of its own (quiet buttons, segments): a
+     wash of the text colour over whatever is under it (a card, a well, a hovered row, a
+     banner's tint), so it shows on all of them. Darkens in light, lightens in dark. */
+  --hover-overlay: color-mix(in srgb, var(--text) 8%, transparent);
+  --pressed-overlay: color-mix(in srgb, var(--text) 14%, transparent);
+  --selection: #cfe0fa;
+  --backdrop: rgb(0 0 0 / 0.45);
+  --shadow-color: rgb(16 24 40 / 0.14);
+
+  /* Status: a foreground for text and icons, a tint for fills. */
+  --success-fg: #1a7f37; --success-tint: #e6f6ea;
+  --warning-fg: #8a5a00; --warning-tint: #fff4d1;
+  --danger-fg: #b3261e; --danger-tint: #fdecec;
+  --info-fg: #1f5fc4; --info-tint: #e7f0fd;
+
+  /* What a command does to the lab: a fill and the text colour on it. Never the only cue:
+     each button also shows an icon and a phrase (lab/effects.py). */
+  --effect-local: #5b6577; --effect-local-ink: #ffffff;
+  --effect-reads: #1f6fd1; --effect-reads-ink: #ffffff;
+  --effect-changes: #b35900; --effect-changes-ink: #ffffff;
+  --effect-teardown: #b3261e; --effect-teardown-ink: #ffffff;
+
+  /* Syntax: highlighted text, file trees and the SQL editor. */
+  --tok-key: #0b5cad;
+  --tok-string: #1a7f37;
+  --tok-number: #b35900;
+  --tok-literal: #8250df;
+  --tok-comment: #6b6b6b;
+  --tok-keyword: #a626a4;
+  --tok-name: #0b7285;
+  --tok-type: #b35900;
+
+  /* Type. */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-title: 20px; --lh-title: 28px;
+  --fs-heading: 16px; --lh-heading: 24px;
+  --fs-subheading: 14px; --lh-subheading: 20px;
+  --fs-body: 14px; --lh-body: 20px;
+  --fs-small: 13px; --lh-small: 18px;
+  --fs-caption: 12px; --lh-caption: 16px;
+  --fs-code: 13px; --lh-code: 20px;
+  --fs-output: 12px; --lh-output: 18px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  /* Space: every margin, padding and gap is a step of this scale. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Sizes. */
+  --control-md: 32px;
+  --control-sm: 28px;
+  --icon-lg: 24px;                /* the empty state's icon */
+  --icon-md: 16px;
+  --icon-sm: 14px;
+  /* Strokes, in an icon's 24-unit grid: each draws 1.5 px (1.5 x 24 / size). */
+  --stroke-icon-lg: 1.5;
+  --stroke-icon-md: 2.25;
+  --stroke-icon-sm: 2.57;
+  --row: 36px;
+  --row-dense: 28px;
+  --topbar: 48px;
+  --content-max: 1440px;
+  --dialog-sm: 480px;
+  --dialog-md: 640px;
+  --dialog-lg: 880px;
+  --bar: 4px;
+  --line: 2px;
+  --hairline: 1px;                /* one pixel: the top bar's links overlapping its border, the tabs' rule, a visually hidden box */
+  --size-sql-sidebar: 22rem;      /* the SQL page's schema sidebar column */
+  --size-sql-sidebar-max: 85vh;   /* the schema sidebar before it scrolls */
+  --size-preset-min: 32rem;       /* a preset box's narrowest, before presets stack */
+  --size-info-column: 16rem;      /* the SQL page's column list: narrowest column */
+  --size-node-max: 22rem;         /* a pipeline file node before it ellipsises */
+  /* The lab page's Files tables (ui-refinement.md#lab-page, Files): one set of column widths
+     for every table, so their columns line up down the section; File and Note share the rest. */
+  --size-files-kind: 9.5rem;      /* the Kind column: the widest kind (Deployed topology) on one line */
+  --size-files-kind-narrow: 8rem; /* the Kind column under 1024 px, where a kind may break between its words */
+  --size-labs-count: 7rem;        /* the Labs list's Pipelines column: its header and a count */
+  --size-files-action: 15rem;     /* the Action column: Cleanup with its phrase, or Move to Workspace */
+  --size-files-action-narrow: 11rem; /* the Action column under 1024 px: Cleanup without its shown phrase, or Move to Workspace */
+  --size-files-table-min: 40rem;  /* a Files table before it scrolls inside its own container */
+  /* A pipeline's stage rows (ui-refinement.md#lab-page): one column template for every
+     pipeline on the page, so the command column lines up down the right edge. */
+  --size-stage-label: 8rem;       /* the stage's name, right of the rail */
+  --size-stage-command: 7rem;     /* one command button in a stage: one width for all */
+  --size-stage-commands: calc(2 * var(--size-stage-command) + var(--space-2)); /* Deploy and Cleanup side by side */
+  --size-stage-dot: 10px;         /* a stage's dot on the rail */
+  --size-design-label: 12rem;     /* a gallery row's label, and its narrow box */
+  --size-output-max: 24rem;       /* command output before it scrolls */
+  --size-preview-diff: min(60vh, 40rem); /* a rebuild preview's diff, inside its dialog */
+  --size-task-bar: 4px;           /* a task panel's progress bar (design-language.md#task-panel) */
+  /* A sticky task panel's open output, capped at a quarter of the window (never under four
+     lines), so the top bar and the panel leave most of a short window to the page. */
+  --size-task-output-sticky: max(5rem, 25vh);
+  --size-editor-min: 280px;       /* the file page's editor, at least */
+  --size-issues: 6rem;            /* the file page's schema problems box (fixed; it scrolls) */
+  --size-dot: 6px;                /* a status badge's dot */
+  --size-attention: 12px;         /* the warning dot on a command button that needs attention: 8 px of colour in its 2 px ring (R-F1-5) */
+  /* The dot's centre on its button's corner: half the dot out, and the button's 1 px edge
+     (an absolutely placed box is placed inside it). */
+  --offset-attention: calc(var(--size-attention) / -2 - 1px);
+  --size-draft-mark: 8px;         /* the warning dot after an unsaved draft's file name */
+  --size-tip-max: 20rem;          /* a tooltip before it wraps */
+  --size-toast-max: 28rem;        /* a toast's one line before its text is cut */
+  --size-specimen: 10rem;         /* a field specimen in the gallery (/design) */
+  /* The chosen segment's accent edge, drawn over the group's grey one (not a shadow). */
+  --shadow-segment-chosen: 0 0 0 var(--hairline) var(--accent);
+  --size-skeleton-badge: 64px;    /* a loading badge */
+  --size-skeleton-chart: 160px;   /* a loading chart */
+  --size-panel-chart: 450px;      /* a panel card's chart: Plotly's default height, held while it loads */
+  --size-table-max: 70vh;         /* a table before it scrolls inside its own container */
+  --size-report-frame: 85vh;      /* a rendered report framed on a Reports tab */
+  --size-switch-track-w: 32px;    /* a switch's track (ui.switch, RD2) */
+  --size-switch-track-h: 18px;
+  --size-switch-thumb: 14px;      /* its thumb, centred in the track's height */
+  --size-switch-inset: calc((var(--size-switch-track-h) - var(--size-switch-thumb)) / 2);
+  --size-switch-travel: calc(var(--size-switch-track-w) - var(--size-switch-track-h)); /* off to on */
+
+  /* Shape and elevation. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 999px;
+  --shadow-floating: 0 4px 12px var(--shadow-color);
+  --shadow-modal: 0 2px 6px var(--shadow-color), 0 16px 48px var(--shadow-color);
+
+  /* Motion. */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-spin: 800ms;              /* one turn of a spinner */
+  --dur-pulse: 1600ms;            /* a live run's pulsing dot */
+  --dur-pulse-slow: 2400ms;       /* the pulse a spinner or shimmer becomes with reduced motion */
+  --dur-shimmer: 1400ms;          /* one sweep of a skeleton's shimmer */
+  --dur-travel: 1600ms;           /* one pass of an indeterminate bar's segment */
+  --delay-skeleton: 300ms;        /* a skeleton stays hidden this long, so a fast load never flashes */
+  --delay-progress: 300ms;        /* the page progress line waits this long on a request the user started (app.js) */
+  --delay-task: 2s;               /* a wait this long becomes a task panel (app.js, the SQL query) */
+  --dur-toast: 5s;                /* a toast stays this long unless dismissed, or while pointed at or focused (app.js) */
+  --delay-tip: 400ms;             /* a tooltip waits this long on hover (not on focus), so a sweep across a toolbar flashes none */
+
+  /* States. */
+  --opacity-disabled: 0.55;
+  --opacity-pulse: 0.35;          /* a pulsing dot at its faintest */
+  --hover-brightness: 0.92;       /* a solid command button on hover */
+  --pressed-brightness: 0.84;     /* and pressed */
+  /* A command button's phrase beside its label, one size (R-F1-4). R-F1-4 asked for 0.85,
+     but its ink over the light reads-lab and changes-lab fills is then 4.02:1 and 3.95:1;
+     0.95 is the faintest that keeps every effect at 4.5:1 (tests/test_design_tokens.py). */
+  --opacity-phrase: 0.95;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* The raised value is the surface core draws dark charts on
+     (FABRICGYM_DARK_TEMPLATE), so a chart and its card are one colour. */
+  --surface-page: #16181d;
+  --surface-raised: #1f2229;
+  --surface-sunken: #111318;
+  --surface-overlay: #262a33;
+  --surface-hover: #282c35;
+  --border: #333844;
+  /* --border-subtle is --surface-overlay itself here, so a line on an overlay (a dialog's
+     header and footer, a menu's separators) is --border. */
+  --border-subtle: #262a33;
+  --border-strong: #6b7385;
+  /* Lighter than the card, as every raised thing is in dark. */
+  --skeleton: #2b303a;
+  --skeleton-sheen: #383e4a;
+
+  --text: #e8eaed;
+  --text-muted: #a0a7b4;
+  --text-subtle: #808898;
+  --link: #7ab0f5;
+
+  --accent: #2f6fd6;
+  --on-accent: #ffffff;
+  /* The accent's hover and pressed still darken in dark: --on-accent on it is 4.81:1, and
+     any lighter mix falls under 4.5:1 (88% with white: 3.90:1). Danger lightens. */
+  --danger-hover: color-mix(in srgb, var(--danger-fg) 88%, #ffffff);
+  --danger-pressed: color-mix(in srgb, var(--danger-fg) 76%, #ffffff);
+  /* Lighter than --accent, which is under 3:1 on --surface-overlay. */
+  --focus-ring: #7ab0f5;
+  --on-danger: #2e0805;
+  --selection: #2a4366;
+  --shadow-color: rgb(0 0 0 / 0.45);
+  --hover-brightness: 1.12;
+  --pressed-brightness: 1.2;
+
+  --success-fg: #5fd08a; --success-tint: #14301f;
+  --warning-fg: #e0a63a; --warning-tint: #3a2e0e;
+  --danger-fg: #f0857d; --danger-tint: #3a1c1a;
+  --info-fg: #7ab0f5; --info-tint: #172a45;
+
+  --effect-local: #8a93a6; --effect-local-ink: #101216;
+  --effect-reads: #6ea8f0; --effect-reads-ink: #0b1a2e;
+  --effect-changes: #e0a63a; --effect-changes-ink: #2a1b00;
+  --effect-teardown: #ee7b73; --effect-teardown-ink: #2e0805;
+
+  --tok-key: #82aaff;
+  --tok-string: #c3e88d;
+  --tok-number: #f78c6c;
+  --tok-literal: #c792ea;
+  --tok-comment: #9aa7b4;
+  --tok-keyword: #c792ea;
+  --tok-name: #89ddff;
+  --tok-type: #ffcb6b;
+}
+
+/* Movement is removed: transitions become instant. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}

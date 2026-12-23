@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block content %}
+{%- set serving %}Serving <code class="serving-path">{{ ui.truncated(results_root | home_short, middle=true, tip=results_root | string) }}</code>{% endset %}
+{{ ui.page_header("Test Runs", meta=serving) }}
+{#- The toolbar (ui-refinement.md#results): the filters, which apply on change, then Compare.
+    Compare submits the form that holds the picks (form=), which cannot hold the filters'
+    form. No disabled-reason tip host: app.js enables it, and a host would stay a second tab
+    stop. The hint beside it is the reason, tied by aria-describedby; app.js hides it, and
+    unties it, once two runs are picked and the label counts them ("Compare 3 Runs"). #}
+{%- set compare %}<span class="muted" id="compare-hint">Pick two or more runs to compare</span>
+{{ ui.button("Compare Runs", variant="primary", type="submit", disabled=true, attrs={"id": "compare-btn", "form": "compare-form", "aria-describedby": "compare-hint"}) }}{% endset %}
+{% call ui.toolbar(trail=compare) %}
+<form id="filters" class="toolbar-filters" hx-get="/partials/runs" hx-target="#runs" hx-trigger="change">
+  {% call ui.inline_field("State") %}<select name="state"><option value="">Any</option>
+    {% for s in ["live", "finished", "incomplete"] %}<option>{{ s }}</option>{% endfor %}</select>{% endcall %}
+  {% call ui.inline_field("Workload") %}<select name="workload"><option value="">Any</option>
+    {% for w in workloads %}<option>{{ w }}</option>{% endfor %}</select>{% endcall %}
+  {% call ui.inline_field("Fabric") %}<select name="fabric"><option value="">Any</option>
+    {% for f in fabrics %}<option>{{ f }}</option>{% endfor %}</select>{% endcall %}
+</form>
+{% endcall %}
+<form id="compare-form" action="/compare" method="get">
+  <div id="runs" hx-get="/partials/runs" hx-trigger="load" hx-include="#filters">{% call ui.card(flush=true) %}{{ ui.skeleton("rows", lines=5) }}{% endcall %}</div>
+</form>
+{% endblock %}

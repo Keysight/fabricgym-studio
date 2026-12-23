@@ -1,0 +1,39 @@
+{#- One preset of a methodology: its title, what it sets up, and a form that creates an
+    experiment from it. ``p`` is a row of
+    experiment_routes._preset_rows. The form posts as a plain form, so a refusal comes back
+    as the whole page with core's text under the name and what was typed kept. With no
+    deployed topology there is nothing to choose, so the empty state names what is missing. -#}
+{% import "_ui.html" as ui %}
+{%- set pid = "preset-" ~ methodology.id | replace(".", "-") ~ "-" ~ p.preset.name -%}
+<section class="preset stack-sm" aria-labelledby="{{ pid }}-title">
+<h4 class="card-title" id="{{ pid }}-title">{{ p.preset.title }}</h4>
+<p class="form-help">{{ p.preset.description }}</p>
+{#- What the preset sets, as the experiment's Setup card shows it once created: Create copies
+    these into the record, which can be edited before its first run. -#}
+{%- set rows = p.params -%}
+{%- if p.impairments %}{% set lines %}{{ p.impairments | join("<br>"|safe) }}{% endset %}{% set rows = rows + [("Impairments", lines)] %}{% endif -%}
+{% if rows %}{{ ui.kv_list(rows) }}{% endif %}
+<p class="form-help">Create copies these into the experiment's record, which you can edit before its first run.{% if methodology.source %} Defined in <code>{{ methodology.source }}</code>.{% endif %}</p>
+{% if create_refused %}
+{% call ui.banner("warning") %}{{ create_refused }}.{% endcall %}
+{% elif not p.targets %}
+{%- set empty %}A preset needs a deployed topology to run against. Deploy one from a lab, then create the experiment here.{% endset -%}
+{%- set to_labs %}{{ ui.link_button("Open Labs", "/labs") }}{% endset -%}
+{{ ui.empty_state(empty, icon="inbox", action=to_labs) }}
+{% else %}
+{%- set create %}{{ ui.button("Create experiment", variant="primary", type="submit") }}{% endset -%}
+<form method="post" action="{{ p.action }}" aria-labelledby="{{ pid }}-title">
+{% call ui.form_grid() %}
+{% call ui.form_row("Name", for_id=pid ~ "-name", error=p.error, action=create) %}
+  <input type="text" id="{{ pid }}-name" name="name" required value="{{ p.name }}"
+    {%- if p.error %} aria-invalid="true" aria-describedby="{{ pid }}-name-error"{% endif %}>
+{% endcall %}
+{% call ui.form_row("Target", for_id=pid ~ "-target", help="The deployed topology the experiment runs against.") %}
+  <select id="{{ pid }}-target" name="target" aria-describedby="{{ pid }}-target-help">
+  {%- for t in p.targets %}<option value="{{ t.value }}"{% if t.value == p.selected %} selected{% endif %}>{{ t.text }}</option>{% endfor -%}
+  </select>
+{% endcall %}
+{% endcall %}
+</form>
+{% endif %}
+</section>

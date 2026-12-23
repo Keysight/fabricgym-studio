@@ -1,0 +1,10 @@
+{#- Each lab's status (_labs_status_cell.html), swapped out-of-band into its cell of the Labs
+    list, and the list's poller: while a lab runs a command, it fetches the running labs'
+    cells again every 10 s (a timer, so silently: no busy control, no page line), its URL
+    naming them, so one that stops gets its real status; else it is inert. -#}
+{% from "_labs_status_cell.html" import status_cell %}
+{% for c in cells -%}
+{{ status_cell(c.id, c, oob=true) }}
+{% endfor %}
+{%- if poll_url %}<div id="labs-counts-poll" hx-swap-oob="true" hx-get="{{ poll_url }}" hx-trigger="every 10s" hx-swap="none"></div>
+{%- else %}<div id="labs-counts-poll" hx-swap-oob="true"></div>{% endif %}

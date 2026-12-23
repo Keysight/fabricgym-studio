@@ -1,0 +1,1264 @@
+/* Studio's stylesheet. Every colour, length, radius, shadow and duration is a token
+   from tokens.css (loaded first); this file writes none (tests/test_design_tokens.py).
+   Charts are themed server-side to match: the dark chart surface
+   (FABRICGYM_DARK_TEMPLATE in _reporting/render/core/themes.py) is the dark
+   --surface-raised. */
+
+/* A command's button or dialog, coloured by its effect level (the icon and phrase stay). */
+.effect-local { background: var(--effect-local); border-color: var(--effect-local); color: var(--effect-local-ink); }
+.effect-reads-lab { background: var(--effect-reads); border-color: var(--effect-reads); color: var(--effect-reads-ink); }
+.effect-changes-lab { background: var(--effect-changes); border-color: var(--effect-changes); color: var(--effect-changes-ink); }
+.effect-tears-down { background: var(--effect-teardown); border-color: var(--effect-teardown); color: var(--effect-teardown-ink); }
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--surface-page); color: var(--text);
+  font-family: var(--font-sans); font-size: var(--fs-body); line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--link); }
+/* A link's focus shows the token ring (DL §3.4). a:where() weighs 0-0-1, less than any class,
+   so a chip's, a button's or a tab's own rules (radius, offset, ring) still win. */
+a:where(:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+/* What the script focuses when the control that had focus is redrawn away (a page title, a
+   pipeline's or task panel's heading: tabindex -1) shows the token ring, not the UA's (P13). */
+[tabindex="-1"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+/* Bare elements on the type and space scale, so a page never falls back to the UA's
+   bold headings, 1em paragraph margins, monospace or Arial button. */
+h1, h2, h3, h4 { margin: 0; font-weight: var(--fw-semibold); }
+h1 { font-size: var(--fs-title); line-height: var(--lh-title); margin: 0 0 var(--space-4); }
+h2 { font-size: var(--fs-heading); line-height: var(--lh-heading); }
+h3 { font-size: var(--fs-heading); line-height: var(--lh-heading); margin: 0 0 var(--space-2); }
+h4 { font-size: var(--fs-subheading); line-height: var(--lh-subheading); }
+p { margin: 0 0 var(--space-3); }
+p:last-child { margin-bottom: 0; }
+code, kbd, pre, samp { font-family: var(--font-mono); }
+::placeholder { color: var(--text-subtle); opacity: 1; }
+button { font: inherit; color: inherit; }
+/* Tabular figures, so durations, counts and timestamps never shift as they tick. Not on
+   body: Inter's tnum also widens the hyphen, which spaces out prose and run ids.
+   Number-bearing components: add a new one here. */
+.badge, .badge-reason, .chip-meta, .page-meta, .kv-list dd, .table td, .table th, .tip,
+.pager-text, .result-summary, .section-count, .task-elapsed, .task-when { font-variant-numeric: tabular-nums; }
+
+/* The shell (templates/base.html, docs/designs/design-language.md#shell): a sticky 48 px
+   top bar of text links, the page progress line under it, a content column of at most
+   1440 px (main.content.full takes the window), and the toast and live regions. */
+.topbar {
+  position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--space-5);
+  height: var(--topbar); padding: 0 var(--space-5); background: var(--surface-raised); border-bottom: 1px solid var(--border);
+}
+/* Padded 4 px each side and given it back, as the links are, so its inset ring clears the wordmark. */
+.brand { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); height: 100%; padding: 0 var(--space-1); margin: 0 calc(-1 * var(--space-1)); color: var(--text); text-decoration: none; }
+.brand span { font-weight: var(--fw-semibold); font-size: var(--fs-heading); color: var(--text-muted); }
+.brand:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm); }
+.logo { display: block; width: auto; height: var(--control-md); }
+/* The links fill the middle; under 768 px they scroll sideways, never the page. A
+   scroller clips at its padding box, so it overlaps the bar's border by its hairline (the
+   accent line then sits on that border, whole) and pads its sides by the 4 px its links
+   reach out (their rings stay whole). */
+.topbar-links {
+  display: flex; flex: 1 1 auto; align-self: stretch; gap: var(--space-5); min-width: 0; overflow-x: auto;
+  margin: 0 calc(-1 * var(--space-1)) calc(-1 * var(--hairline)); padding: 0 var(--space-1);
+}
+/* A link's 4 px side padding is taken back by its margin, so its inset ring clears the
+   text and the text keeps its place. A transparent top edge balances the accent line, so
+   the text centres with the logo. */
+.topbar-link {
+  display: inline-flex; align-items: center; white-space: nowrap; padding: 0 var(--space-1); margin: 0 calc(-1 * var(--space-1));
+  border-top: 2px solid transparent; border-bottom: 2px solid transparent;
+  color: var(--text-muted); text-decoration: none; font-weight: var(--fw-medium);
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.topbar-link:hover, .topbar-link.is-hover { color: var(--text); border-bottom-color: var(--border-strong); }
+.topbar-link[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
+.topbar-link:focus-visible, .topbar-link.is-focus { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm); }
+.topbar-theme { flex: none; }
+/* Package B shows it while a page or a swap loads: an accent sweep on the bar's edge. */
+.page-progress {
+  position: sticky; top: var(--topbar); z-index: 30; height: var(--line); margin-bottom: calc(-1 * var(--line)); overflow: hidden;
+}
+.page-progress[hidden] { display: none; }
+.page-progress::before {
+  content: ""; display: block; width: 30%; height: 100%; background: var(--accent);
+  animation: page-progress var(--dur-shimmer) var(--ease) infinite;
+}
+@keyframes page-progress { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+main.content { max-width: var(--content-max); margin: 0 auto; padding: var(--space-5); }
+main.content.full { max-width: none; }
+.toasts {
+  position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: 40;
+  display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); pointer-events: none;
+}
+.toasts > * { pointer-events: auto; }
+/* The failure banner's slot (#studio-unreachable, base.html): the top of the content column,
+   outside main.content, so the column's stack rule never counts it while hidden. It is held
+   under the top bar while the page scrolls, since a failure must be seen; the slot itself
+   lets the pointer through to the page. */
+.shell-alert {
+  position: sticky; top: calc(var(--topbar) + var(--space-2)); z-index: 25; max-width: var(--content-max); margin: 0 auto; padding: 0 var(--space-5);
+  pointer-events: none;
+}
+.shell-alert > .banner { margin-top: var(--space-5); box-shadow: var(--shadow-floating); pointer-events: auto; }
+.visually-hidden {
+  position: absolute; width: var(--hairline); height: var(--hairline); padding: 0; margin: calc(-1 * var(--hairline)); overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+@media (max-width: 767px) {
+  .topbar { gap: var(--space-4); padding: 0 var(--space-4); }
+  main.content { padding: var(--space-4); }
+  .toasts { right: var(--space-4); bottom: var(--space-4); left: var(--space-4); }
+  .shell-alert { padding: 0 var(--space-4); }
+  .shell-alert > .banner { margin-top: var(--space-4); }
+}
+
+/* Layout primitives (R-F1-8; design-language.md#space, #shell). Components carry no outer
+   margin: the container they sit in owns the gap. The content column, a .stack and a
+   .section stack their children 16 px apart (cards and blocks); a section header has its
+   content 12 px below; a section (a .section, or a section header that opens one) starts
+   32 px below what precedes it; the page header is 24 px above whatever follows it, and
+   so are tabs under it (they close the header, #shell, even outside its element).
+   .stack-sm is the 12 px stack for a tight group: a table and its pager, a form's lines,
+   a panel's parts. Specificity, not order, ranks most of these: :is() takes main.content's
+   (0,1,1), so the 16 px rule is (0,1,1) and beats .stack-sm's (0,1,0) wherever both
+   match (a .stack-sm that is also a .stack gets 16 px); the other four :is() rules are
+   (0,2,1). Only among those four does the later rule win where two match (a section
+   after the page header is 24 px below it, not 32), so they stay in this order. Margins,
+   not gaps, so an empty block placeholder (an htmx target) collapses to nothing between
+   its neighbours; an empty flex or grid placeholder does not (its margins do not collapse
+   through it) and keeps its own. Never give a component a margin to space it: give its
+   container one of these. */
+:is(main.content, .stack, .section) > * + * { margin-top: var(--space-4); }
+.stack-sm > * + * { margin-top: var(--space-3); }
+:is(main.content, .stack, .section) > .section-header + * { margin-top: var(--space-3); }
+:is(main.content, .stack, .section) > * + :is(.section, .section-header) { margin-top: var(--space-6); }
+:is(main.content, .stack, .section) > :is(.page-header, .page-tabs) + * { margin-top: var(--space-5); }
+/* The lab page with no task panel drawn: its empty host takes no place, so the block after
+   it is the header's next one, 24 px below (P6). */
+:is(main.content, .stack, .section) > .page-header + .command-output:not(:has(*)) + * { margin-top: var(--space-5); }
+/* A script ahead of the header (lab.html) is a sibling, not a block above it. */
+:is(main.content, .stack, .section) > .page-header { margin-top: 0; }
+
+/* The compare page's runs, as chips. */
+nav.run-chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+/* Form fields (#forms): every input but a checkbox or radio, every select and textarea, is
+   one look wherever it sits. Buttons are all the button macros' (.btn, .segmented-item). */
+:where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  font: inherit; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--text); background: var(--surface-raised);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); height: var(--control-md); padding: 0 var(--space-3);
+}
+textarea { height: auto; padding: var(--space-2) var(--space-3); }
+/* A select keeps its native chevron; the menulist insets its text by 4 px of its own, so its
+   start padding is the rest of 12 and its text starts where an input's does. The 4 px is
+   Chrome's menulist inset as measured on macOS; re-measure it in Safari and Firefox. */
+select { padding-left: var(--space-2); }
+.field-sm { height: var(--control-sm); padding: 0 var(--space-2); }
+select.field-sm { padding-left: var(--space-1); }
+/* Safari draws a search field in its own rounded style and ignores the padding and radius
+   unless it is a plain text field; the clear button stays, the magnifier decoration goes. */
+input[type="search"] { -webkit-appearance: textfield; appearance: textfield; }
+input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
+:where(input:not([type="checkbox"], [type="radio"]), select, textarea):hover, :where(input:not([type="checkbox"], [type="radio"]), select, textarea).is-hover { border-color: var(--text-muted); }
+:where(input:not([type="checkbox"], [type="radio"]), select, textarea)[readonly] { background: var(--surface-sunken); border-color: var(--border); }
+:where(input:not([type="checkbox"], [type="radio"]), select, textarea):disabled { opacity: var(--opacity-disabled); background: var(--surface-sunken); border-color: var(--border-strong); cursor: default; }
+/* Invalid: aria-invalid on the field, or a form_row with an error. Focus adds the ring
+   outside and leaves the edge, so an invalid field keeps its danger edge under it. */
+:where(input, select, textarea)[aria-invalid="true"],
+.form-row.is-invalid .form-controls > :is(input, select, textarea) { border-color: var(--danger-fg); }
+:where(input, select:not(.inline-field > select), textarea):focus-visible, :where(input, select:not(.inline-field > select), textarea).is-focus { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+input:is([type="checkbox"], [type="radio"]) { accent-color: var(--accent); }
+#filters { display: flex; gap: var(--space-2); }
+
+.muted { color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+pre, code { font-size: var(--fs-code); }
+pre { background: var(--surface-sunken); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-2); overflow-x: auto; }
+
+.sql-layout { display: grid; grid-template-columns: var(--size-sql-sidebar) 1fr; gap: var(--space-4); align-items: start; }
+.sql-layout section { min-width: 0; }
+/* The sidebar is a flush card titled Tables; its body scrolls, and the search holds the
+   body's top while the tree scrolls under it (ui-refinement.md#results). The body has no
+   top padding, so nothing shows above the stuck search. */
+.sidebar { font-size: var(--fs-small); line-height: var(--lh-small); }
+.sql-tables-body { max-height: var(--size-sql-sidebar-max); overflow: auto; padding: 0 var(--space-4) var(--space-3); }
+.sql-tables-search { position: sticky; top: 0; z-index: 1; padding-bottom: var(--space-2); background: var(--surface-raised); }
+.sidebar input[type="search"] { width: 100%; }
+/* Schema > table (> metrics): each level indented under a faint guide line. */
+/* Every row is a 28 px target: a summary's line is a dense row, and a pick fills its row
+   (inline inside a summary, beside the disclosure marker). */
+.sidebar summary { cursor: pointer; line-height: var(--row-dense); }
+.sidebar details[data-schema] { margin-bottom: var(--space-2); }
+.sidebar details[data-schema] > summary { font-weight: var(--fw-semibold); }
+.sidebar .schema-table { margin-left: var(--space-2); padding-left: var(--space-3); border-left: 1px solid var(--border); }
+.sidebar .schema-table.leaf { display: flex; align-items: center; gap: var(--space-1); padding-left: var(--space-5); }
+.sidebar .schema-table.leaf > a.table-pick { flex: 1 1 auto; min-width: 0; }
+.sidebar .metric-names { margin-left: var(--space-3); }
+.sidebar .metric-names > .skeleton { margin: var(--space-1) 0 var(--space-2); }
+.sidebar .metric-names ul { list-style: none; margin: 0 0 var(--space-2); padding-left: var(--space-3); border-left: 1px solid var(--border); }
+.sidebar a.table-pick, .sidebar a.metric-pick {
+  display: flex; align-items: center; min-height: var(--row-dense); padding: 0 var(--space-1); line-height: var(--lh-small);
+  color: inherit; text-decoration: none; border-radius: var(--radius-sm);
+}
+.sidebar summary > a.table-pick { display: inline-flex; vertical-align: top; }
+.sidebar a.metric-pick { font-family: var(--font-mono); color: var(--link); }
+.sidebar a.table-pick:hover, .sidebar a.metric-pick:hover { background: var(--surface-hover); }
+.sidebar a.selected, .sidebar a.selected:hover { background: var(--accent); color: var(--on-accent); }
+
+/* The picked table's columns, folded, between the form and the results. */
+#table-info { font-size: var(--fs-small); line-height: var(--lh-small); }
+#table-info summary { cursor: pointer; color: var(--text-muted); }
+#table-info ul { list-style: none; columns: 3 var(--size-info-column); margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); background: var(--surface-sunken); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+#table-info li { break-inside: avoid; }
+#table-info .table-note { margin: var(--space-2) 0; }
+.table-note { color: var(--warning-fg); white-space: pre-wrap; }
+/* The editor, then its toolbar (scope and runs; Download CSV and Run). The result is a
+   flush card: the table, then a footer row of rows and time on the left, the pager on the
+   right. */
+#sql-form { display: flex; flex-direction: column; gap: var(--space-2); }
+.sql-result-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border-subtle); }
+.sql-result-footer > .result-summary { margin: 0; color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.sql-result-footer > nav.pager { margin-left: auto; }
+
+/* CodeMirror 5 ships light-only; the dark theme recolors the SQL editor. */
+.CodeMirror, #sql-editor { background: var(--surface-raised); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
+.CodeMirror:hover { border-color: var(--text-muted); }
+.CodeMirror-focused { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+[data-theme="dark"] .CodeMirror-gutters { background: var(--surface-page); border-right-color: var(--border); }
+[data-theme="dark"] .CodeMirror-linenumber { color: var(--text-muted); }
+[data-theme="dark"] .CodeMirror-cursor { border-left-color: var(--text); }
+[data-theme="dark"] .CodeMirror-selected,
+[data-theme="dark"] .CodeMirror-focused .CodeMirror-selected { background: var(--selection); }
+[data-theme="dark"] .CodeMirror-gutter-filler,
+[data-theme="dark"] .CodeMirror-scrollbar-filler { background: var(--surface-raised); }
+[data-theme="dark"] .cm-s-default .cm-keyword { color: var(--tok-keyword); }
+[data-theme="dark"] .cm-s-default .cm-string { color: var(--tok-string); }
+[data-theme="dark"] .cm-s-default .cm-number { color: var(--tok-number); }
+[data-theme="dark"] .cm-s-default .cm-comment { color: var(--tok-comment); }
+[data-theme="dark"] .cm-s-default .cm-operator,
+[data-theme="dark"] .cm-s-default .cm-punctuation { color: var(--text); }
+[data-theme="dark"] .cm-s-default .cm-builtin,
+[data-theme="dark"] .cm-s-default .cm-type { color: var(--tok-key); }
+[data-theme="dark"] .cm-s-default .cm-variable-2,
+[data-theme="dark"] .cm-s-default .cm-atom { color: var(--tok-name); }
+[data-theme="dark"] .cm-s-default .cm-variable-3 { color: var(--tok-type); }
+[data-theme="dark"] .cm-s-default .cm-bracket { color: var(--text-muted); }
+[data-theme="dark"] .CodeMirror-matchingbracket { color: var(--tok-name) !important; text-decoration: underline; }
+[data-theme="dark"] .CodeMirror-nonmatchingbracket { color: var(--danger-fg) !important; }
+
+/* File viewer: highlighted text, JSON/YAML/TOML trees and sortable tables. Pygments short
+   types (see highlight_lines) map onto the --tok-* palette by prefix. */
+.file-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+/* Its actions (Expand All .. Download) sit at the right end; they wrap as one group. */
+.file-toolbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-left: auto; }
+.file-tree { font-family: var(--font-mono); font-size: var(--fs-code); }
+.file-tree summary { cursor: pointer; color: var(--text-muted); }
+.file-tree summary .tok-key { color: var(--tok-key); }
+.tree-child { margin-left: var(--space-4); }
+/* Safari can keep the last open height of a fold closed while its parent was
+   closed, leaving a blank gap; hiding a closed fold's children outright stops it. */
+.file-tree details:not([open]) > .tree-child { display: none; }
+.tree-leaf { padding-left: var(--space-3); }
+.tok-key, .tok-nt, .tok-na { color: var(--tok-key); }
+.tv-string, .tok-l, .tok-s, .tok-s1, .tok-s2, .tok-sb, .tok-sc, .tok-sd, .tok-se, .tok-sh, .tok-si, .tok-sr, .tok-sx { color: var(--tok-string); }
+.tv-number, .tok-m, .tok-mb, .tok-mf, .tok-mh, .tok-mi, .tok-mo, .tok-il { color: var(--tok-number); }
+.tv-bool, .tv-null, .tok-kc { color: var(--tok-literal); }
+.tok-k, .tok-kd, .tok-kn, .tok-kp, .tok-kr, .tok-kt, .tok-ow { color: var(--tok-keyword); }
+.tok-c, .tok-c1, .tok-cm, .tok-cp, .tok-cpf, .tok-cs, .tok-ch { color: var(--tok-comment); font-style: italic; }
+.tok-n, .tok-nb, .tok-nc, .tok-nd, .tok-ne, .tok-nf, .tok-ni, .tok-nl, .tok-nn, .tok-no, .tok-nv, .tok-bp { color: var(--tok-name); }
+.tv-link { color: var(--link); }
+.file-text { overflow-x: auto; margin: 0; padding: var(--space-3) var(--space-3) var(--space-3) 0; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--fs-code); line-height: var(--lh-code); counter-reset: ln; }
+.file-text code { display: block; }
+.file-text .ln { counter-increment: ln; }
+.file-text .ln::before { content: counter(ln); display: inline-block; min-width: 4ch; margin-right: var(--space-3); padding-right: var(--space-2); text-align: right; color: var(--text-muted); border-right: 1px solid var(--border); user-select: none; -webkit-user-select: none; }
+.lvl-error { color: var(--danger-fg); font-weight: var(--fw-semibold); }
+.lvl-warn { color: var(--warning-fg); font-weight: var(--fw-semibold); }
+.lvl-info { color: var(--text); font-weight: var(--fw-semibold); }
+.lvl-debug { color: var(--text-muted); }
+table.sortable th[data-col] { cursor: pointer; user-select: none; }
+/* ui.sort_header's button: the header's own text, with the token ring on keyboard focus. */
+.sort-btn { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: inherit; cursor: pointer; }
+.sort-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+/* The sort icon (DL 5.6) shows on hover, on keyboard focus and when active. app.js sets
+   aria-sort on the active header, which shows its arrow in --text; a hovered or focused
+   unsorted header shows, muted, the arrow a press gives (ascending). The icon's box is
+   always held, so no header moves. */
+table.sortable .sort-icon { display: inline-flex; min-width: var(--icon-sm); margin-left: var(--space-1); vertical-align: middle; color: var(--text-muted); }
+table.sortable .sort-icon svg.icon { display: none; }
+table.sortable th[data-col]:not([aria-sort]):hover .sort-icon svg.icon:first-child,
+table.sortable th[data-col]:not([aria-sort]) .sort-btn:focus-visible .sort-icon svg.icon:first-child,
+table.sortable th[aria-sort="ascending"] .sort-icon svg.icon:first-child,
+table.sortable th[aria-sort="descending"] .sort-icon svg.icon:last-child { display: inline-block; }
+table.sortable th[aria-sort] .sort-icon { color: var(--text); }
+.file-crumbs { font-size: var(--fs-small); line-height: var(--lh-small); color: var(--text-muted); }
+.file-crumbs .sep { margin: 0 var(--space-2); color: var(--text-muted); }
+.file-crumbs [aria-current="page"] { color: var(--text); font-weight: var(--fw-semibold); }
+
+/* Labs (ui-refinement.md#labs-list): the name with its path under it in muted monospace,
+   on one line cut in its middle (ui.truncated), so a long path never pushes the other
+   columns: the columns are fixed, Pipelines a number's width, Status 40%, and a long
+   word in a cell (a name, a problem's reason) breaks rather than overflow it. The page
+   scrolls, not the card (S2). The count and the status sit on the name's line, sharing its
+   baseline (S3). The row is the link, so the name reads as text, underlined while the row
+   is hovered or the name has focus (P3). A status's reason is under its badge. */
+.labs-card .table-wrap { max-height: none; }
+table.labs { table-layout: fixed; }
+table.labs th.num { width: var(--size-labs-count); }
+table.labs th:last-child, table.labs td:last-child { width: 40%; }
+table.labs td { vertical-align: baseline; overflow-wrap: anywhere; }
+table.labs a[data-row-target] { color: var(--text); font-weight: var(--fw-medium); text-decoration: none; }
+table.labs tr:is(:hover, .is-hover) a[data-row-target], table.labs a[data-row-target]:focus-visible { text-decoration: underline; }
+table.labs .lab-path { display: block; margin-top: var(--space-1); color: var(--text-muted); font-size: var(--fs-code); line-height: var(--lh-code); white-space: nowrap; }
+.labs-status { display: inline-flex; align-items: center; gap: var(--space-1); }
+/* Add Lab's form only wraps its dialog: no box of its own in the page's stack. */
+form.dialog-form { display: contents; }
+
+/* The lab page's task panel (lab.html's #command-output, ui-refinement.md#lab-page): not
+   drawn when nothing has run, so the empty host takes no place in the page's stack. While
+   its command runs the host is the sticky element (task_panel's .is-sticky, below): the
+   panel could not stick inside a box its own height. */
+.command-output:not(:has(*)) { display: none; }
+[data-sticky-host]:has(> .task-panel.is-sticky[data-state="running"]) { position: sticky; top: var(--topbar); z-index: 20; }
+/* Stuck under the top bar, the running panel folds its output to head, bar and step line
+   (static/task.js, S1), so it covers little of the page; the host keeps the folded height
+   as its margin (--stuck-reserve, which the script sets), so the page under it never moves. */
+[data-sticky-host] { --stuck-reserve: 0; }
+[data-sticky-host][data-stuck] { margin-bottom: var(--stuck-reserve); }
+/* The lab page's pipelines (templates/_pipeline.html, ui-refinement.md#lab-page): each is a
+   card of vertical stages joined by a rail. Every stage row is on one column template (the
+   stage's name, its files, its commands), the last track a token width, so the command
+   column is the same width, at the same x, in every pipeline on the page. Files wrap within
+   their row and long names are cut (ui.truncated): nothing scrolls sideways. */
+.pipeline-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.pipeline-header > .card-title { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+/* A pipeline collapses (_pipeline.html): its header is the details' summary, led by a chevron
+   that turns as it opens, as card(el="details") draws; folded, the header is all there is. */
+.pipeline-title { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.pipeline-title > .card-title { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.pipeline-details > summary.pipeline-header { list-style: none; cursor: pointer; border-radius: var(--radius-sm); }
+.pipeline-details > summary.pipeline-header::-webkit-details-marker { display: none; }
+.pipeline-details:not([open]) > summary.pipeline-header { margin-bottom: 0; }
+.pipeline-title > .icon { flex: none; color: var(--text-muted); transition: transform var(--dur-fast) var(--ease); }
+.pipeline-details[open] > summary .pipeline-title > .icon { transform: rotate(90deg); }
+.pipeline-details > summary.pipeline-header:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.pipelines-note:empty { display: none; }
+.pipelines-note > p { margin: 0; }
+.stages {
+  list-style: none; margin: 0; padding: 0; display: grid; column-gap: var(--space-4);
+  grid-template-columns: var(--size-stage-label) minmax(0, 1fr) var(--size-stage-commands);
+}
+.stage { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: var(--space-2); position: relative; padding: var(--space-2) 0; }
+.stage-name {
+  grid-column: 1; align-self: start; margin: 0; padding-left: var(--space-5); min-height: var(--control-sm);
+  display: flex; align-items: center; font-size: var(--fs-small); line-height: var(--lh-small); font-weight: var(--fw-semibold);
+}
+.stage-line { grid-column: 2 / -1; display: grid; grid-template-columns: subgrid; align-items: start; }
+.stage-files { min-width: 0; min-height: var(--control-sm); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.stage-commands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+/* Discover, Build and Deploy in the first slot; Cleanup always on the right. */
+.stage-commands > * { grid-column: 1; min-width: 0; }
+.stage-commands > :has([data-action="cleanup"]) { grid-column: 2; }
+/* Mark Destroyed, under Deploy and Cleanup: its label is longer than one command column, so
+   it takes the row (an escape hatch, quiet, on a line of its own). */
+.stage-commands > :has([data-action="forget"]) { grid-column: 1 / -1; }
+.stage-commands > .tip-host > .btn { flex: 1; }
+/* The Bound stage's Preview slot (_pipeline.html), right of Build; filled by the status
+   partial, and not drawn while empty. */
+.stage-commands > .preview-slot { grid-column: 2; display: flex; }
+.stage-commands > .preview-slot:empty { display: none; }
+.preview-slot > .tip-host { flex: 1; min-width: 0; }
+/* Build's slot (_pipeline.html build_slot, redrawn by the status partial): column 1, its
+   button filling it as a bare .tip-host > .btn would. */
+.stage-commands > .build-slot { grid-column: 1; display: flex; }
+.build-slot > .tip-host, .build-slot > .btn { flex: 1; min-width: 0; }
+.build-slot > .tip-host > .btn { flex: 1; }
+.preview-slot > .tip-host > .btn { flex: 1; }
+.stage-reason, .stage-note { color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.stage-note:empty { display: none; }
+/* The rail: a dot per stage, centred on its first line, and a line from each dot to the
+   next one. A stage whose note is stale has a filled warning dot. */
+.stage::before {
+  content: ""; position: absolute; z-index: 1; left: 0;
+  top: calc(var(--space-2) + (var(--control-sm) - var(--size-stage-dot)) / 2);
+  width: var(--size-stage-dot); height: var(--size-stage-dot); box-sizing: border-box; border-radius: 50%;
+  border: var(--line) solid var(--border-strong); background: var(--surface-raised);
+}
+.stage:not(:last-child)::after {
+  content: ""; position: absolute; left: calc((var(--size-stage-dot) - var(--line)) / 2); width: var(--line);
+  top: calc(var(--space-2) + var(--control-sm) / 2); bottom: calc(-1 * (var(--space-2) + var(--control-sm) / 2));
+  background: var(--border-strong);
+}
+.stage:has(.stage-note[data-stale])::before { background: var(--warning-fg); border-color: var(--warning-fg); }
+/* A stage whose own words say what is wrong (Inputs with no spec file) has the same dot. */
+.stage[data-warn]::before { background: var(--warning-fg); border-color: var(--warning-fg); }
+.pipeline-footer {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border-subtle);
+}
+.pipeline-footer-label { color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.pipeline-plugin { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; max-width: 100%; }
+/* Under 768 px a stage's name, files and commands stack, the rail still on the left. */
+@media (max-width: 767px) {
+  .stages { grid-template-columns: minmax(0, 1fr); }
+  .stage { display: block; padding-left: var(--space-5); }
+  .stage-name { padding-left: 0; }
+  .stage-line { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); margin-top: var(--space-2); }
+  .stage-commands { grid-template-columns: repeat(2, var(--size-stage-command)); }
+}
+/* The Lab Setup Guide (templates/_lab_guide.html): the
+   header's rollup, then in each pipeline card, above its stages, the step list and the map
+   of what the pipeline needs, set off from the stages by a subtle line (cards do not nest).
+   The step list is one grid (label, state, words, action) so its columns line up, on a
+   rail like the stages'; the next step is highlighted on the info tint. The map is a tree:
+   a file, and under it its references (field, connector, file) and its missing settings.
+   A missing file or setting has a dashed warning edge, a broken one a danger edge; the
+   badge beside it says the same in words. */
+.lab-rollup { color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.lab-rollup:empty, .lab-guide:empty, .pipeline-guide:empty { display: none; }
+.pipeline-guide { margin-bottom: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+.guide-card .pipeline-details > .pipeline-guide { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.guide-steps {
+  list-style: none; margin: 0; padding: 0; display: grid; column-gap: var(--space-3);
+  grid-template-columns: var(--size-stage-label) max-content minmax(0, 1fr) max-content;
+}
+.guide-step {
+  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; position: relative;
+  min-height: var(--control-sm); padding: var(--space-1) var(--space-2); border-radius: var(--radius-md);
+}
+.guide-step-label { padding-left: var(--space-5); font-size: var(--fs-small); line-height: var(--lh-small); }
+.guide-step[aria-current="step"] { background: var(--info-tint); }
+.guide-step[aria-current="step"] > .guide-step-label { font-weight: var(--fw-semibold); }
+.guide-step-text { min-width: 0; }
+.guide-step-text > p { margin: 0; overflow-wrap: anywhere; }
+.guide-sentence { font-size: var(--fs-small); line-height: var(--lh-small); }
+.guide-reason, .need-reason, .edge-entry { color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); overflow-wrap: anywhere; }
+.guide-step-action { display: flex; justify-content: flex-end; }
+.guide-step::before {
+  content: ""; position: absolute; z-index: 1; left: var(--space-2);
+  top: calc(var(--space-1) + (var(--control-sm) - var(--size-stage-dot)) / 2);
+  width: var(--size-stage-dot); height: var(--size-stage-dot); box-sizing: border-box; border-radius: 50%;
+  border: var(--line) solid var(--border-strong); background: var(--surface-raised);
+}
+.guide-step:not(:last-child)::after {
+  content: ""; position: absolute; left: calc(var(--space-2) + (var(--size-stage-dot) - var(--line)) / 2); width: var(--line);
+  top: calc(var(--space-1) + var(--control-sm) / 2); bottom: calc(-1 * (var(--space-1) + var(--control-sm) / 2));
+  background: var(--border-strong);
+}
+.guide-step[data-state="done"]::before { background: var(--success-fg); border-color: var(--success-fg); }
+.guide-step[aria-current="step"]::before { background: var(--accent); border-color: var(--accent); }
+.guide-map, .guide-branch { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.guide-map { margin-top: var(--space-3); }
+.guide-branch { margin: var(--space-1) 0 0 var(--space-3); padding-left: var(--space-4); border-left: var(--line) solid var(--border-subtle); }
+.need-row, .guide-edge { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: var(--control-sm); min-width: 0; }
+.need { display: inline-flex; min-width: 0; max-width: 100%; }
+.need-name {
+  display: inline-flex; align-items: center; height: var(--control-sm); padding: 0 var(--space-2); min-width: 0;
+  border: 1px dashed var(--warning-fg); border-radius: var(--radius-md); overflow-wrap: anywhere;
+  color: var(--text); font-family: var(--font-mono); font-size: var(--fs-caption); text-decoration: none;
+}
+a.need-name:hover { text-decoration: underline; }
+.need-broken > .need-name, .need-broken .node { border: 1px solid var(--danger-fg); }
+.edge-field { color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-caption); line-height: var(--lh-caption); }
+.edge-arrow { display: inline-block; width: var(--space-4); border-top: var(--line) solid var(--border-strong); }
+.guide-edge.is-unresolved > .edge-arrow { border-top-style: dashed; }
+.guide-create { display: inline-flex; margin: 0; }
+.guide-collapsed > summary { cursor: pointer; color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.guide-collapsed[open] > summary { margin-bottom: var(--space-3); }
+.guide-other { margin-top: var(--space-3); }
+/* First Test's fits and Smoke Test's choice and result (S4). */
+.guide-fits { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.guide-fit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--fs-small); line-height: var(--lh-small); }
+.guide-fit-state { color: var(--text-muted); overflow-wrap: anywhere; }
+.guide-fit-state.is-ready { color: var(--success-fg); font-weight: var(--fw-semibold); }
+.guide-note, .guide-smoke-result { font-size: var(--fs-small); line-height: var(--lh-small); }
+.guide-smoke-choice { display: inline-flex; align-items: center; gap: var(--space-2); margin-right: var(--space-2); font-size: var(--fs-small); }
+.guide-step-action:has(.guide-smoke-choice) { flex-wrap: wrap; align-items: center; }
+@media (max-width: 767px) {
+  .guide-steps { grid-template-columns: max-content minmax(0, 1fr); row-gap: var(--space-1); }
+  .guide-step-text, .guide-step-action { grid-column: 1 / -1; padding-left: var(--space-5); }
+  .guide-step-action { justify-content: flex-start; }
+}
+/* file_node (R-F2-7): the kind's icon and the name, in --text, underlined on hover only;
+   28 px, the height of the quiet commands on its stage line (P2). A missing file is muted
+   words with no edge. In a Files table's dense row it has no box (M3). */
+.node {
+  display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; min-width: 0; height: var(--control-sm);
+  padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-raised);
+  color: var(--text); text-decoration: none;
+  font-family: var(--font-mono); font-size: var(--fs-caption); vertical-align: middle;
+}
+.node > svg.icon { color: var(--text-muted); }
+a.node:hover { text-decoration: underline; }
+.node:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.truncate-host:has(> .node) { max-width: min(100%, var(--size-node-max)); }
+.node.generated { border-style: dashed; }
+.node.missing { color: var(--text-muted); border: 0; padding-left: 0; background: none; font-family: inherit; }
+/* An unsaved draft: a warning dot after the file's name (its words are the aria-label). */
+.draft-mark { display: inline-block; flex: none; width: var(--size-draft-mark); height: var(--size-draft-mark); margin-left: var(--space-1); border-radius: 50%; background: var(--warning-fg); vertical-align: middle; }
+/* The command dialog (templates/_command_dialog.html) is ui.dialog; only its contents here. */
+/* A plan node's steps: an ordered list, numbered in the gutter; .stack-sm spaces them. */
+.plan-steps { margin: 0; padding-left: var(--space-5); }
+/* The confirm and its held twin (lab.js shows one): footer items as if unwrapped. */
+.confirm-slot { display: contents; }
+.confirm-slot[hidden] { display: none; }
+
+/* The file page (docs/designs/ui-refinement.md#file-page): a column at least the window's
+   height under the top bar, less main's padding. Its parts are spaced by gap, not the stack's
+   margins, so a hidden banner or problems card leaves no gap. The header block sticks under
+   the top bar, over the page's own surface; its padding above stands in for main's padding
+   once stuck, and the 8 px below it adds to the 16 px gap for the 24 px a page header keeps
+   from what follows. The editor takes what is left, never less than its least height
+   (flex-basis 0: Monaco's own size never feeds back into it). */
+.file-page { display: flex; flex-direction: column; gap: var(--space-4); min-height: calc(100dvh - var(--topbar) - 2 * var(--space-5)); }
+.file-head { position: sticky; top: var(--topbar); z-index: 20; margin-top: calc(-1 * var(--space-3)); padding: var(--space-3) 0 var(--space-2); background: var(--surface-page); }
+#file-editor { flex: 1 1 0; min-height: var(--size-editor-min); border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
+/* Monaco focuses a textarea deep inside; the frame rings, as the SQL editor's does (DL §3.4). */
+#file-editor:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* Schema problems: one row per problem, its words wrapping on a narrow window, the list
+   scrolling past ten lines' worth so the editor keeps the window. A problem with a line is a
+   quiet button whose line leads in monospace in the link colour (what says it jumps); one
+   without is text in the same box (height, inset, edge), so the messages line up. */
+.file-issue-box { height: var(--size-issues); overflow: auto; }
+.editor-hint { margin: 0; font-size: var(--fs-small); line-height: var(--lh-small); }
+.file-issue-none { margin: 0; font-size: var(--fs-small); line-height: var(--lh-small); }
+.file-issue-list { margin: 0; padding: 0; list-style: none; }
+.file-issue-list > li + li { margin-top: var(--space-1); }
+.file-issue-list .btn { display: flex; width: 100%; justify-content: flex-start; font-weight: var(--fw-regular); }
+.file-issue-list > li[data-issue-text] { box-sizing: border-box; display: flex; align-items: center; min-height: var(--control-sm); padding: var(--space-1) var(--space-2); border: var(--hairline) solid transparent; font-size: var(--fs-small); line-height: var(--lh-small); overflow-wrap: anywhere; }
+/* The line and the message side by side as flex items, each in its own line box: a mixed
+   monospace line would stand a pixel taller than the text row. */
+.file-issue-list .btn-label { display: flex; gap: var(--space-2); min-width: 0; }
+.file-issue-at { font-family: var(--font-mono); color: var(--link); flex: none; }
+@media (max-width: 767px) {
+  .file-page { min-height: calc(100dvh - var(--topbar) - 2 * var(--space-4)); }
+}
+
+/* ui.switch (RD2): the native checkbox drawn as a track, its thumb the input's ::before,
+   so the field focus ring (above) rings the track. Off is the strong edge's grey, on the
+   accent; the thumb slides by the track's spare length. */
+.switch-field { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-small); line-height: var(--lh-small); cursor: pointer; }
+.switch { appearance: none; position: relative; flex: none; width: var(--size-switch-track-w); height: var(--size-switch-track-h); margin: 0; border-radius: var(--radius-full); background: var(--border-strong); cursor: pointer; transition: background-color var(--dur-fast) var(--ease); }
+.switch::before { content: ""; position: absolute; top: var(--size-switch-inset); left: var(--size-switch-inset); width: var(--size-switch-thumb); height: var(--size-switch-thumb); border-radius: 50%; background: var(--surface-raised); transition: transform var(--dur-fast) var(--ease); }
+.switch:enabled:hover { background: var(--text-muted); }
+.switch:checked { background: var(--accent); }
+.switch:checked:enabled:hover { background: var(--accent-hover); }
+.switch:checked::before { background: var(--on-accent); transform: translateX(var(--size-switch-travel)); }
+/* Disabled, the whole switch dims, its label with its track. */
+.switch-field:has(> .switch:disabled) { opacity: var(--opacity-disabled); }
+.switch-field:has(> .switch:disabled), .switch:disabled { cursor: default; }
+
+/* Results pages (runs.html, run.html, compare.html): layout only, the look is the
+   components'. */
+/* Test Runs: the filters are the toolbar's left group; a long results path keeps to the
+   header's meta line beside "Serving", cut in its middle where the line ends. In the table,
+   the pick's label fills its cell, however tall the row, so a click that misses the box picks
+   rather than opens the run; the card's inset on the first column moves into the label. A
+   duration never breaks, and a run id keeps to one line, cut with its tip past a file node's
+   width (its width is its text's, so the column never shrinks below the id). */
+.toolbar-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.page-meta:has(> .serving-path) { display: flex; align-items: baseline; gap: var(--space-1); min-width: 0; white-space: nowrap; }
+.serving-path { display: flex; min-width: 0; }
+.card-flush .table.runs td.run-pick-cell { width: 0; height: var(--row); padding: 0; }
+.table.runs td.num { white-space: nowrap; }
+.table.runs .run-id { width: max-content; max-width: var(--size-node-max); }
+.run-pick-cell > label { box-sizing: border-box; display: flex; align-items: center; height: 100%; min-height: var(--row); padding: 0 var(--space-3) 0 var(--space-4); cursor: pointer; }
+.experiments { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+.table td.timestamp { white-space: nowrap; }
+.report-frame { display: block; width: 100%; height: var(--size-report-frame); border: 0; }
+/* A report's id beside its title on the card's header row, and in the list of reports that
+   don't apply; that list's card is muted, its title quiet too. */
+.report-id { color: var(--text-muted); font-size: var(--fs-small); font-weight: var(--fw-regular); overflow-wrap: anywhere; }
+.card.muted > .card-header > .card-title { font-weight: var(--fw-regular); }
+
+/* Experiment, Methodologies and SQL pages: layout, and the keys of the SQL Run hint. */
+.candidate { display: block; }
+/* Apply Choices, secondary, right-aligned under the slots table (ui-refinement.md#results). */
+.slot-form-actions { display: flex; justify-content: flex-end; }
+kbd { font-family: var(--font-mono); font-size: var(--fs-caption); padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); }
+
+/* ==========================================================================
+   Components: one block per macro in templates/_ui.html
+   (docs/designs/design-language.md#components). Each selects only on its own
+   component classes. Later blocks win over the older page rules above.
+   A state rule also matches .is-hover, .is-pressed or .is-focus on the component, so
+   the gallery (/design) draws a forced state with the very rule the pointer or the
+   keyboard reaches; no template outside the gallery sets them.
+   ========================================================================== */
+
+/* icon: a Lucide symbol from the sprite, drawn at 1.5 px at either size (the stroke
+   tokens are in 24-unit grid units). svg.icon, so an icon inside an older svg rule (the pipeline chart) keeps this. */
+svg.icon {
+  width: var(--icon-md); height: var(--icon-md); flex: none; vertical-align: middle;
+  stroke: currentColor; fill: none; stroke-width: var(--stroke-icon-md); stroke-linecap: round; stroke-linejoin: round;
+}
+svg.icon-sm { width: var(--icon-sm); height: var(--icon-sm); stroke-width: var(--stroke-icon-sm); }
+
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+@keyframes ui-pulse { 50% { opacity: var(--opacity-pulse); } }
+@keyframes ui-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes ui-appear { from { opacity: 0; } to { opacity: 1; } }
+
+/* button, link_button: variants primary, secondary, quiet, danger; md 32 px, sm 28 px.
+   Every control's text is Small 13/18 (DL 3.2), so controls in a row share a baseline
+   and their boxes line up too (F1 M6). */
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  height: var(--control-md); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md);
+  font: inherit; font-size: var(--fs-small); line-height: var(--lh-small); font-weight: var(--fw-medium);
+  white-space: nowrap; text-decoration: none; cursor: pointer; vertical-align: middle;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.btn-sm { height: var(--control-sm); padding: 0 var(--space-2); gap: var(--space-1); }
+.btn-icon-only { width: var(--control-md); padding: 0; }
+.btn-icon-only.btn-sm { width: var(--control-sm); }
+/* wrap: a long label wraps, left-aligned; the button grows from its size's height. */
+.btn-wrap { height: auto; min-height: var(--control-md); padding-block: var(--space-1); white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.btn-wrap.btn-sm { min-height: var(--control-sm); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn-primary:hover:not(:disabled, [aria-disabled="true"]), .btn-primary.is-hover:not(:disabled, [aria-disabled="true"]) { background-color: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-secondary { background: var(--surface-raised); border-color: var(--border-strong); color: var(--text); }
+.btn-secondary:hover:not(:disabled, [aria-disabled="true"]), .btn-secondary.is-hover:not(:disabled, [aria-disabled="true"]) { background-color: var(--surface-hover); border-color: var(--border-strong); }
+.btn-quiet { background: transparent; border-color: transparent; color: var(--text); }
+.btn-quiet:hover:not(:disabled, [aria-disabled="true"]), .btn-quiet.is-hover:not(:disabled, [aria-disabled="true"]) { background-color: var(--hover-overlay); border-color: transparent; }
+.btn-danger { background: var(--danger-fg); border-color: var(--danger-fg); color: var(--on-danger); }
+.btn-danger:hover:not(:disabled, [aria-disabled="true"]), .btn-danger.is-hover:not(:disabled, [aria-disabled="true"]) { background-color: var(--danger-hover); border-color: var(--danger-hover); }
+/* Pressed is a colour one step past hover, never a nudge (#principles: nothing jumps). A
+   filled button takes its pressed token; a raised or unfilled one an overlay on its fill.
+   A press is a hover too: hover sets background-color only, so it never resets the
+   overlay's background-image, and pressed follows hover for the colours they share. */
+.btn-primary:active:not(:disabled, [aria-disabled="true"]), .btn-primary.is-pressed:not(:disabled, [aria-disabled="true"]) { background-color: var(--accent-pressed); border-color: var(--accent-pressed); }
+.btn-danger:active:not(:disabled, [aria-disabled="true"]), .btn-danger.is-pressed:not(:disabled, [aria-disabled="true"]) { background-color: var(--danger-pressed); border-color: var(--danger-pressed); }
+.btn-secondary:active:not(:disabled, [aria-disabled="true"]), .btn-secondary.is-pressed:not(:disabled, [aria-disabled="true"]) { background-image: linear-gradient(var(--pressed-overlay), var(--pressed-overlay)); }
+.btn-quiet:active:not(:disabled, [aria-disabled="true"]), .btn-quiet.is-pressed:not(:disabled, [aria-disabled="true"]) { background-color: var(--pressed-overlay); }
+.btn:focus-visible, .btn.is-focus { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* Off by aria-disabled (the file page's Save, which keeps its focus) looks the same; a busy
+   control's aria-disabled (app.js, with data-busy) keeps its busy look. */
+.btn:disabled, .btn[aria-disabled="true"]:not([data-busy]) { opacity: var(--opacity-disabled); cursor: default; }
+/* Busy: the icon becomes a spinner and the label stays. A button without an icon has no
+   icon to swap, so the spinner leads its label and the button grows by one icon while it
+   is busy: a quiet button has no edge, so a spinner alone would show no button. Clicks
+   are ignored (app.js also ignores the keyboard's). Reached from .is-busy, from htmx's
+   .htmx-request on the button itself, and from it on a form, which is where htmx marks a
+   form's request: its submit button goes busy. */
+.btn-spinner { display: none; }
+.btn.is-busy, .htmx-request.btn, form.htmx-request [type=submit] { pointer-events: none; }
+.btn.is-busy .btn-spinner, .htmx-request.btn .btn-spinner, form.htmx-request .btn[type=submit] .btn-spinner { display: inline-flex; }
+.btn.is-busy .btn-spinner svg.icon, .htmx-request.btn .btn-spinner svg.icon, form.htmx-request .btn[type=submit] .btn-spinner svg.icon { animation: ui-spin var(--dur-spin) linear infinite; }
+.btn-has-icon.is-busy > svg.icon, .htmx-request.btn-has-icon > svg.icon, form.htmx-request .btn-has-icon[type=submit] > svg.icon { display: none; }
+
+/* Tooltips: a .tip-host holds its control and the tip, a real element (role="tooltip",
+   tied by aria-describedby) so it never joins the control's name; a disabled control's
+   host takes the focus itself. app.js opens it (.tip-hover, .tip-focus on the host) and
+   places it against the window, not the host (R-F1-2): 4 px above, below when there is no
+   room, never past either side, so no clipping container (a well, a scroller, a dialog)
+   can cut it. Keyboard focus opens it at once, hover after --delay-tip; Escape closes it.
+   Above the sticky top bar (30), below toasts (40). */
+.tip-host { position: relative; display: inline-flex; border-radius: var(--radius-md); }
+.tip-host:focus-visible, .tip-host.is-focus { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.tip {
+  position: fixed; left: 0; top: 0; z-index: 35;
+  width: max-content; max-width: min(var(--size-tip-max), calc(100vw - 2 * var(--space-2))); padding: var(--space-1) var(--space-2);
+  background: var(--surface-overlay); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-floating); font-size: var(--fs-caption); line-height: var(--lh-caption);
+  font-weight: var(--fw-regular); white-space: normal; text-align: left; pointer-events: none;
+  opacity: 0; visibility: hidden; transition: opacity var(--dur-fast) var(--ease), visibility var(--dur-fast) var(--ease);
+}
+.tip-host:is(.tip-hover, .tip-focus) > .tip { opacity: 1; visibility: visible; }
+.tip-host.tip-hover:not(.tip-focus) > .tip { transition-delay: var(--delay-tip); }
+
+/* command_button: the effect's colour as --fx, its ink as --fx-ink. */
+.command-btn[data-effect="local"], .effect-legend-item[data-effect="local"], .task-what[data-effect="local"] { --fx: var(--effect-local); --fx-ink: var(--effect-local-ink); }
+.command-btn[data-effect="reads-lab"], .effect-legend-item[data-effect="reads-lab"], .task-what[data-effect="reads-lab"] { --fx: var(--effect-reads); --fx-ink: var(--effect-reads-ink); }
+.command-btn[data-effect="changes-lab"], .effect-legend-item[data-effect="changes-lab"], .task-what[data-effect="changes-lab"] { --fx: var(--effect-changes); --fx-ink: var(--effect-changes-ink); }
+.command-btn[data-effect="tears-down"], .effect-legend-item[data-effect="tears-down"], .task-what[data-effect="tears-down"] { --fx: var(--effect-teardown); --fx-ink: var(--effect-teardown-ink); }
+.command-quiet { background: color-mix(in srgb, var(--fx) 14%, var(--surface-raised)); border-color: var(--fx); color: var(--text); }
+.command-quiet > svg.icon { color: var(--fx); }
+.command-quiet:hover:not(:disabled, [aria-disabled="true"]), .command-quiet.is-hover:not(:disabled, [aria-disabled="true"]) { background-color: color-mix(in srgb, var(--fx) 24%, var(--surface-raised)); }
+.command-quiet:active:not(:disabled, [aria-disabled="true"]), .command-quiet.is-pressed:not(:disabled, [aria-disabled="true"]) { background-image: linear-gradient(var(--pressed-overlay), var(--pressed-overlay)); }
+/* Solid: label and phrase are one size (R-F1-4, every button's), the phrase lighter and fainter. */
+.command-solid { background: var(--fx); border-color: var(--fx); color: var(--fx-ink); }
+.command-solid:hover:not(:disabled, [aria-disabled="true"]), .command-solid.is-hover:not(:disabled, [aria-disabled="true"]) { filter: brightness(var(--hover-brightness)); }
+.command-solid:active:not(:disabled, [aria-disabled="true"]), .command-solid.is-pressed:not(:disabled, [aria-disabled="true"]) { filter: brightness(var(--pressed-brightness)); }
+.command-phrase { font-weight: var(--fw-regular); opacity: var(--opacity-phrase); }
+.command-btn.has-attention { border-color: var(--warning-fg); }
+/* A stale bound file's Build needs attention, but the template cannot pass attention=true:
+   whether it is out of date arrives after the page, when the status partial marks the
+   Bound stage's note stale (data-stale). So this rule draws the same mark from that note:
+   the warning edge and the dot (the Deploy of a stale deployed file gets attention=true). */
+.stage:has(.stage-note[data-stale]) .command-btn[data-action="build"] { border-color: var(--warning-fg); }
+.stage:has(.stage-note[data-stale]) .command-btn[data-action="build"]::after { content: ""; }
+.attention-dot, .stage:has(.stage-note[data-stale]) .command-btn[data-action="build"]::after {
+  /* Centred on the button's corner, whatever the dot's size (--offset-attention). */
+  position: absolute; top: var(--offset-attention); right: var(--offset-attention);
+  width: var(--size-attention); height: var(--size-attention); border-radius: 50%;
+  background: var(--warning-fg); border: 2px solid var(--surface-raised);
+  /* A ::after is not reached by * { box-sizing }: both marks are 12 px with 8 of colour (M2). */
+  box-sizing: border-box;
+}
+
+/* effect_legend */
+.effect-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.effect-legend-item { display: inline-flex; align-items: center; gap: var(--space-1); }
+.effect-legend-item > svg.icon { color: var(--fx); }
+
+/* status_badge: a dot (or spinner) and words on the tone's tint. */
+.badge {
+  display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2);
+  border: 1px solid transparent; border-radius: var(--radius-full); white-space: nowrap;
+  font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: var(--fw-medium);
+}
+.badge-neutral { background: var(--surface-sunken); color: var(--text-muted); }
+.badge-success { background: var(--success-tint); color: var(--success-fg); }
+.badge-warning { background: var(--warning-tint); color: var(--warning-fg); }
+.badge-danger { background: var(--danger-tint); color: var(--danger-fg); }
+.badge-info { background: var(--info-tint); color: var(--info-fg); }
+.badge-dot { width: var(--size-dot); height: var(--size-dot); flex: none; border-radius: 50%; background: currentColor; }
+.badge-dot.is-pulsing { animation: ui-pulse var(--dur-pulse) var(--ease) infinite; }
+.badge-spinner { display: inline-flex; }
+.badge-spinner svg.icon { width: var(--icon-sm); height: var(--icon-sm); animation: ui-spin var(--dur-spin) linear infinite; }
+.badge-with-reason { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.badge-with-reason.is-stacked { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.badge-reason { color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+
+/* tag: a neutral outline label, no dot, no tint. */
+.tag {
+  display: inline-flex; align-items: center; padding: 0 var(--space-2); background: none;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-muted);
+  font-size: var(--fs-caption); line-height: var(--lh-caption);
+}
+
+/* chip: the pill, naming an object to open. */
+.chip {
+  display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--surface-raised); color: var(--text);
+  font-size: var(--fs-small); line-height: var(--lh-small); font-weight: var(--fw-semibold); text-decoration: none;
+}
+.chip:hover, .chip.is-hover { border-color: var(--link); }
+.chip:focus-visible, .chip.is-focus { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.chip-meta { color: var(--text-muted); font-weight: var(--fw-regular); }
+/* chip(wrap=true): the label breaks onto more lines, even inside one long word, rather
+   than pushing past its container; a smaller radius, so two lines are no stadium. */
+.chip.chip-wrap { max-width: 100%; overflow-wrap: anywhere; border-radius: var(--radius-xl); }
+
+/* truncated, chip(truncate=true): one line cut with an ellipsis, its full text in a tip on
+   hover and focus (DL 3.2, "Text never truncates silently"). The host takes the width it
+   is given, so the text cuts where its container ends. */
+.truncate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* truncated(href=): the link is the flex item that shrinks, its text inside it cut. */
+.truncate-link { display: flex; min-width: 0; }
+/* truncated(middle=true): the head takes the ellipsis; the last segment keeps its width
+   and is only cut, at its end, once it alone is wider than the host. */
+.truncate-middle > .truncate-tail { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tip-host.truncate-host { max-width: 100%; min-width: 0; vertical-align: bottom; }
+/* A truncated chip is capped at the node width; a wrapped one (.chip-wrap) at its
+   container's, its label on more lines; any other chip keeps its label on one line. */
+.truncate-host > .chip { max-width: var(--size-node-max); }
+.chip > .truncate { flex: 0 1 auto; }
+.chip > .chip-meta { flex: none; }
+
+/* icon_tip: an icon carrying a note; its host takes focus so the tip opens from the keys. */
+.icon-tip { vertical-align: middle; cursor: help; }
+.icon-tip-warning { color: var(--warning-fg); }
+.icon-tip-danger { color: var(--danger-fg); }
+.icon-tip-info { color: var(--info-fg); }
+
+/* banner: tones info, success, warning, danger. */
+.banner {
+  display: flex; align-items: flex-start; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg);
+}
+/* A banner held for script (file conflict, draft) stays out of view while [hidden]. */
+.banner[hidden] { display: none; }
+/* The icon centres on the first line of text. */
+.banner > svg.icon { margin-top: calc((var(--lh-body) - var(--icon-md)) / 2); }
+.banner-info { background: var(--info-tint); border-color: color-mix(in srgb, var(--info-fg) 40%, var(--info-tint)); }
+.banner-info > svg.icon { color: var(--info-fg); }
+.banner-success { background: var(--success-tint); border-color: color-mix(in srgb, var(--success-fg) 40%, var(--success-tint)); }
+.banner-success > svg.icon { color: var(--success-fg); }
+.banner-warning { background: var(--warning-tint); border-color: color-mix(in srgb, var(--warning-fg) 40%, var(--warning-tint)); }
+.banner-warning > svg.icon { color: var(--warning-fg); }
+.banner-danger { background: var(--danger-tint); border-color: color-mix(in srgb, var(--danger-fg) 40%, var(--danger-tint)); }
+.banner-danger > svg.icon { color: var(--danger-fg); }
+.banner-body { flex: 1; min-width: 0; }
+.banner-title { margin: 0; font-weight: var(--fw-semibold); }
+.banner-text { margin-top: var(--space-1); }
+.banner-text > :first-child { margin-top: 0; }
+.banner-text > :last-child { margin-bottom: 0; }
+/* At the top, beside the title, however long the body grows (an opened fold). */
+.banner-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-self: start; }
+
+/* toast: one line on a raised surface, the tone's icon, the text cut where it runs out, and a
+   quiet Dismiss button. #toasts (the shell) stacks them bottom right; app.js keeps three. */
+.toast {
+  display: flex; align-items: center; gap: var(--space-2); max-width: var(--size-toast-max);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-floating);
+  animation: ui-appear var(--dur-base) var(--ease);
+}
+.toast > svg.icon { flex: none; }
+.toast-success > svg.icon { color: var(--success-fg); }
+.toast-info > svg.icon { color: var(--info-fg); }
+.toast-warning > svg.icon { color: var(--warning-fg); }
+.toast-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* card: one object's content on a raised surface. */
+/* 16 inside (DL 3.3); the title is Subheading with its content 12 below (R-F1-1). Cards
+   are 16 apart, which is their container's gap (a .stack, the content column). */
+.card { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-4); background: var(--surface-raised); }
+.card-flush { padding: 0; overflow: hidden; }
+/* A flush card (a table's) keeps its title 16 in, and its table's outer cells line up with it. */
+.card-flush > .card-title { margin: 0; padding: var(--space-4) var(--space-4) var(--space-3); }
+.card-flush .table :is(th, td):first-child { padding-left: var(--space-4); }
+.card-flush .table :is(th, td):last-child { padding-right: var(--space-4); }
+/* A note under a flush card's title is inset like it, its table 12 below (an experiment's
+   runs in no slot). */
+.card-flush > p { margin: 0; padding: 0 var(--space-4) var(--space-3); }
+/* .card-title also titles a card's own markup (a pipeline); .block-title
+   a block inside a dialog. Both are Subheading with their content 12 below (R-F1-1, R-F1-10). */
+.card-title, .block-title { margin: 0 0 var(--space-3); font-size: var(--fs-subheading); line-height: var(--lh-subheading); font-weight: var(--fw-semibold); }
+/* card(actions=): the title on the left and its quiet controls on the right, one control
+   high, the content 12 below as under a bare title. On a narrow card the controls wrap
+   under the title, still right-aligned. */
+.card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); min-height: var(--control-md); margin-bottom: var(--space-3); }
+.card-header > .card-title { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); min-width: 0; margin-left: auto; }
+.card-flush > .card-header { margin: 0; padding: var(--space-4) var(--space-4) var(--space-3); }
+/* card(el="details"): the header row is the summary, led by a chevron that turns as the
+   card opens (a flex summary draws no marker of its own); folded, the row is all there is. */
+details.card > summary.card-header { justify-content: flex-start; list-style: none; cursor: pointer; border-radius: var(--radius-sm); }
+details.card > summary.card-header::-webkit-details-marker { display: none; }
+details.card:not([open]) > summary.card-header { margin-bottom: 0; }
+details.card > summary.card-header > .icon { flex: none; color: var(--text-muted); transition: transform var(--dur-fast) var(--ease); }
+details.card[open] > summary.card-header > .icon { transform: rotate(90deg); }
+details.card > summary.card-header:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* A chart panel's polled body (is-chart) holds its chart's height while the skeleton, an
+   error or "No data" shows, so nothing under it moves when the chart lands: the skeleton
+   fills it and "No data" sits in its middle. A table panel's body has no reserve. */
+.panel-body.is-chart { min-height: var(--size-panel-chart); }
+.panel-body.is-chart > .skeleton-chart .skeleton-block { height: var(--size-panel-chart); }
+.panel-body.is-chart > .empty-state { box-sizing: border-box; min-height: var(--size-panel-chart); justify-content: center; }
+
+/* empty_state */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); text-align: center; color: var(--text-muted); }
+.empty-state > svg.icon { width: var(--icon-lg); height: var(--icon-lg); stroke-width: var(--stroke-icon-lg); color: var(--text-subtle); }
+.empty-text { margin: 0; }
+/* 12 px between the sentence and its action: the 8 px gap and 4 more. */
+.empty-action { margin-top: var(--space-1); }
+
+/* well: code, output, raw text; a quiet toolbar on its top edge. */
+.well { background: var(--surface-sunken); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; }
+/* --border, as --border-subtle barely shows on the sunken well (F1 P3). */
+.well-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-1); padding: var(--space-1); border-bottom: 1px solid var(--border); }
+.well-body {
+  margin: 0; padding: var(--space-2) var(--space-3); overflow: auto; background: none; border: 0; border-radius: 0;
+  font-family: var(--font-mono); font-size: var(--fs-code); line-height: var(--lh-code);
+}
+.well-wrap > .well-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.well-capped > .well-body { max-height: var(--size-output-max); }
+
+/* task_panel (design-language.md#task-panel): what, state and actions on one row, the bar,
+   the step line, the output. The bar's fill is --task-fraction, which static/task.js sets;
+   its width eases to each new value, and the indeterminate segment travels without end. The
+   panel's tone follows data-state: a finished bar turns success, a failed one danger (its
+   edge too, and it stays open), an unfinished one warning. */
+/* One column no wider than the panel: a long output line scrolls inside its well, never
+   the page. */
+.task-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+/* Sticky only while it runs: an ended panel settles in place. Its open well is capped
+   against the window, so the page under it can still be read on a short one. */
+.task-panel.is-sticky[data-state="running"] { position: sticky; top: var(--topbar); z-index: 20; box-shadow: var(--shadow-floating); }
+.task-panel.is-sticky[data-state="running"] .well-capped > .well-body { max-height: min(var(--size-output-max), var(--size-task-output-sticky)); }
+.task-panel[data-state="failed"] { border-color: var(--danger-fg); }
+.task-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.task-what { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-2); min-width: 0; }
+.task-what > svg.icon { color: var(--text-muted); }
+/* A lab command's panel names it with its effect's icon, in the effect's colour (#icons). */
+.task-what[data-effect] > svg.icon { color: var(--fx); }
+.task-title { margin: 0; overflow-wrap: anywhere; }
+.task-state { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* A flex box, not an inline one in a 20 px line box, so the badge's reason and the elapsed
+   time share a line (P14). */
+.task-badge { display: inline-flex; }
+.task-elapsed, .task-when { color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.task-elapsed:empty, .task-when:empty { display: none; }
+.task-actions { display: flex; align-items: center; gap: var(--space-1); }
+.task-bar { --task-fraction: 0; position: relative; height: var(--size-task-bar); overflow: hidden; background: var(--border-subtle); border-radius: var(--radius-full); }
+.task-bar-fill { display: block; height: 100%; width: calc(var(--task-fraction) * 100%); background: var(--accent); border-radius: var(--radius-full); }
+/* Eased only once task.js has put the first fraction in place, so a bar drawn part full does
+   not grow from empty when the page loads. */
+.task-bar[data-task-ready] > .task-bar-fill { transition: width var(--dur-base) var(--ease), background-color var(--dur-base) var(--ease); }
+.task-bar[data-mode="indeterminate"] > .task-bar-fill { width: 30%; transition: none; animation: task-travel var(--dur-travel) var(--ease) infinite; }
+/* A stopped bar (an ended task with no steps) takes its fraction too: full in its tone for
+   a task that ran, an empty track for one that never started. */
+@keyframes task-travel { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.task-panel[data-state="finished"] .task-bar-fill { background: var(--success-fg); }
+.task-panel[data-state="failed"] .task-bar-fill { background: var(--danger-fg); }
+.task-panel[data-state="unfinished"] .task-bar-fill { background: var(--warning-fg); }
+/* One line; a long step is cut where the panel ends. A finished panel is its summary row. */
+.task-step { margin: 0; overflow: hidden; color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); text-overflow: ellipsis; white-space: nowrap; }
+.task-step:empty, .task-panel[data-state="finished"] .task-step { display: none; }
+/* Said when an ended task's summary could not be loaded; the end state above stays true. */
+.task-note { margin: 0; color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.task-detail[hidden] { display: none; }
+/* The command line that made the output leads the well's header, its tools on the right;
+   a long line wraps anywhere rather than pushing them out. */
+.well-toolbar-lead { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-1); min-width: 0; padding-left: var(--space-2); }
+/* A well's leading label ("Runs" over a command line): meta text. */
+.well-label { color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.well-command { min-width: 0; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-code); line-height: var(--lh-code); overflow-wrap: anywhere; }
+/* The command's Copy follows its text inline, after its last line, as a copyable's does
+   (R-F2-6), so it never stands beside the output's Copy at the toolbar's end. */
+.well-toolbar-lead:has(> .well-command) { display: block; }
+.well-toolbar-lead > .well-command + * { margin-left: var(--space-1); vertical-align: middle; }
+
+/* skeleton: shimmering blocks in the shape of what is coming, after a short delay. */
+.skeleton { display: flex; flex-direction: column; gap: var(--space-2); animation: ui-appear var(--dur-base) var(--ease) var(--delay-skeleton) both; }
+/* A dialog opens after its own wait (Cleanup's, lab.js): its skeleton is there when it opens,
+   with no wait or fade of its own (S9; ui-refinement.md#other-waits). Its blocks shimmer. */
+.dialog .skeleton { animation: none; }
+.skeleton-block {
+  display: block; height: var(--fs-body); border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--skeleton), var(--skeleton-sheen), var(--skeleton));
+  background-size: 200% 100%; animation: ui-shimmer var(--dur-shimmer) linear infinite;
+}
+/* Text lines on the body's 20 px pitch: a 12 px bar with 4 px above and below. */
+.skeleton-text { gap: 0; }
+.skeleton-text .skeleton-block { height: var(--space-3); margin: var(--space-1) 0; }
+.skeleton-text .skeleton-block:last-child:not(:first-child) { width: 60%; }
+.skeleton-badge { display: inline-flex; vertical-align: middle; }
+.skeleton-badge .skeleton-block { width: var(--size-skeleton-badge); height: var(--lh-caption); border-radius: var(--radius-full); }
+.skeleton-chart .skeleton-block { height: var(--size-skeleton-chart); border-radius: var(--radius-md); }
+/* Rows part on a divider, as a table's rows do. */
+.skeleton-rows { gap: 0; }
+.skeleton-rows .skeleton-block { height: var(--row); border-radius: 0; border-bottom: 1px solid var(--border-subtle); background-clip: padding-box; }
+
+/* inline_status: an icon and a few words in the tone's colour. */
+.inline-status { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--fs-small); line-height: var(--lh-small); }
+/* Shown and hidden by script (a well's "Copied"): hidden wins over the display above. */
+.inline-status[hidden] { display: none; }
+.inline-status-neutral { color: var(--text-muted); }
+.inline-status-info { color: var(--info-fg); }
+.inline-status-success { color: var(--success-fg); }
+.inline-status-warning { color: var(--warning-fg); }
+.inline-status-danger { color: var(--danger-fg); }
+.inline-spinner { display: inline-flex; }
+.inline-spinner svg.icon { animation: ui-spin var(--dur-spin) linear infinite; }
+
+/* page_header: breadcrumb, title row (h1, badge, actions on the right), meta line, then
+   whatever the page puts under it (tabs). The 24 px below it is the content column's
+   (layout primitives, above). */
+.breadcrumb ol {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); list-style: none; margin: 0 0 var(--space-1); padding: 0;
+  font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: var(--fw-medium); color: var(--text-muted);
+}
+.breadcrumb li { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.breadcrumb a { color: var(--text-muted); text-decoration: none; }
+.breadcrumb a:hover, .breadcrumb a.is-hover { color: var(--text); text-decoration: underline; }
+.breadcrumb a:focus-visible, .breadcrumb a.is-focus { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+.breadcrumb [aria-current="page"] { color: var(--text); overflow-wrap: anywhere; }
+/* One height with or without actions, so the meta line never jumps (F1 S3). */
+.page-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-height: var(--control-md); }
+.page-title { margin: 0; min-width: 0; font-size: var(--fs-title); line-height: var(--lh-title); font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+.page-title.is-mono { font-family: var(--font-mono); }
+.page-badge { display: inline-flex; }
+/* page_header(copy=): the title's Copy and its "Copied" right after the title. */
+.page-copy { display: inline-flex; align-items: center; gap: var(--space-1); }
+.page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-left: auto; }
+.page-meta { margin: var(--space-1) 0 0; color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); overflow-wrap: anywhere; }
+.page-header-below { margin-top: var(--space-4); }
+/* copyable: monospace text, then its quiet Copy and the inline "Copied" after its last line
+   (inline, so a long path wraps and the button follows it rather than taking a line). */
+.copyable { overflow-wrap: anywhere; }
+.copyable > :not(code) { margin-left: var(--space-1); vertical-align: middle; }
+
+/* section_header: Heading, a muted "(3)", the action at the right edge; one height with
+   or without the action (F1 S3). Its content's 12 px and the 32 px above it are its
+   container's (layout primitives). */
+.section-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--control-md); }
+.section-title { margin: 0; font-size: var(--fs-heading); line-height: var(--lh-heading); font-weight: var(--fw-semibold); }
+.section-count { color: var(--text-muted); font-weight: var(--fw-regular); }
+/* A sub-section's heading (an h3 under a section's h2: the Files lists) is a step down,
+   the Subheading size, on the small control's height. */
+.section-header:has(h3) { min-height: var(--control-sm); }
+.section-header:has(h3) .section-title { font-size: var(--fs-subheading); line-height: var(--lh-subheading); }
+.section-action { display: flex; align-items: center; gap: var(--space-2); }
+/* The lab page's Create, jumped to from the Pipelines header (lab.js): its heading lands
+   clear of the sticky top bar, not under it. */
+.create-section { scroll-margin-top: calc(var(--topbar) + var(--space-5)); }
+
+/* tabs: text links on a hairline; the current one in --text over a 2 px accent line. The
+   hairline is an inset edge inside the scroller, so a tab's accent line covers it without
+   overflowing the scroller (which would clip it); the sides pad out the 4 px the tabs
+   reach, as the top bar's links. */
+.page-tabs {
+  display: flex; gap: var(--space-5); overflow-x: auto;
+  margin-left: calc(-1 * var(--space-1)); margin-right: calc(-1 * var(--space-1)); padding: 0 var(--space-1);
+  /* The hairline spans the content column only, not the 4 px pads (#alignment rule 1). */
+  background-image: linear-gradient(var(--border), var(--border)); background-repeat: no-repeat;
+  background-position: var(--space-1) 100%; background-size: calc(100% - 2 * var(--space-1)) var(--hairline);
+}
+/* As a top bar link: side padding taken back by the margin, so the inset ring clears the
+   text, and a transparent top edge to balance the accent line. */
+.tab {
+  display: inline-flex; align-items: center; height: var(--control-md); padding: 0 var(--space-1);
+  margin: 0 calc(-1 * var(--space-1)); white-space: nowrap;
+  border-top: 2px solid transparent; border-bottom: 2px solid transparent;
+  color: var(--text-muted); text-decoration: none; font-weight: var(--fw-medium);
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.tab:hover, .tab.is-hover { color: var(--text); border-bottom-color: var(--border-strong); }
+.tab[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
+.tab:focus-visible, .tab.is-focus { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm); }
+
+/* segmented: one of two to four views; the chosen one filled in the accent. */
+/* No overflow: hidden, which would clip an icon-only item's tip; the end items round
+   their own corners instead. */
+.segmented { display: inline-flex; align-items: stretch; height: var(--control-md); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-raised); vertical-align: middle; }
+.segmented > .tip-host { border-radius: 0; }
+.segmented > :first-child, .segmented > :first-child > .segmented-item { border-top-left-radius: var(--radius-md); border-bottom-left-radius: var(--radius-md); }
+.segmented > :last-child, .segmented > :last-child > .segmented-item { border-top-right-radius: var(--radius-md); border-bottom-right-radius: var(--radius-md); }
+/* :not(:first-child), not * + *, so this outranks .segmented-item's border: 0 and a text
+   item gets its divider too, not only a tip host. */
+.segmented > :not(:first-child) { border-left: 1px solid var(--border); }
+.segmented-item {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); height: 100%; padding: 0 var(--space-3);
+  border: 0; border-radius: 0; background: transparent; color: var(--text-muted); text-decoration: none;
+  font: inherit; font-size: var(--fs-small); line-height: var(--lh-small); font-weight: var(--fw-medium); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.segmented-item.is-icon-only { width: var(--control-md); padding: 0; }
+/* Hover and pressed skip the chosen item, so its fill holds by selector, not by order. */
+.segmented-item:hover:not([aria-pressed="true"], [aria-current="page"]), .segmented-item.is-hover:not([aria-pressed="true"], [aria-current="page"]) { background-color: var(--hover-overlay); color: var(--text); }
+.segmented-item:active:not([aria-pressed="true"], [aria-current="page"]), .segmented-item.is-pressed:not([aria-pressed="true"], [aria-current="page"]) { background-color: var(--pressed-overlay); }
+/* The chosen item's fill covers the group's grey edge around it, and its own divider is in
+   the accent, so no hairline frames it or cuts it. */
+.segmented-item[aria-pressed="true"], .segmented-item[aria-current="page"] {
+  position: relative; background: var(--accent); color: var(--on-accent); cursor: default; box-shadow: var(--shadow-segment-chosen);
+  border-left-color: var(--accent);
+}
+/* The ring is drawn outside: inset, it would sit on the chosen item's accent fill (the
+   light ring is the accent). Raised so the next item's edge does not cover it; 1 px out so
+   it does not reach over the neighbours, and an inner item rounds its corners for it
+   (:where, so the end items' own rounding outranks it). */
+.segmented-item:focus-visible, .segmented-item.is-focus { position: relative; z-index: 1; outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+:where(.segmented-item):focus-visible, :where(.segmented-item).is-focus { border-radius: var(--radius-sm); }
+/* On the chosen item the 1 px accent edge fills a 1 px offset, and in light (ring = accent)
+   fill and ring would read as one shape: 2 px out leaves a 1 px gap outside the edge. */
+.segmented-item[aria-pressed="true"]:focus-visible, .segmented-item[aria-pressed="true"].is-focus, .segmented-item[aria-current="page"]:focus-visible, .segmented-item[aria-current="page"].is-focus { outline-offset: 2px; }
+
+/* form_grid, form_row: label, field and action columns. Each row (a form or not) is a
+   subgrid of the grid, so rows in separate forms share the tracks (#alignment). */
+/* Rows align on their boxes, not their baselines: every control is 32 px, and the label is
+   centred in a control's height, so a row lines up whatever its fonts (F1 M6). */
+.form-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: var(--space-3); align-items: start; }
+.form-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; margin: 0; }
+.form-label { grid-column: 1; display: flex; align-items: center; min-height: var(--control-md); font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: var(--fw-medium); color: var(--text-muted); }
+.form-field { grid-column: 2; min-width: 0; }
+/* Buttons in the action column are one width, the widest's (#alignment rule 3), centred on a
+   field's 32 px. A quiet command in a row of fields is their height too (size="md", M4). */
+.form-action { grid-column: 3; display: grid; grid-auto-flow: column; align-items: center; min-height: var(--control-md); gap: var(--space-2); }
+.form-action > .tip-host > .btn { flex: 1; }
+.form-controls { display: flex; align-items: baseline; gap: var(--space-2); }
+.form-controls > * { flex: 1 1 0; min-width: 0; }
+.form-controls > select { flex: 1 1 0; min-width: 0; max-width: 100%; }
+/* inline_field: a select with its own small label inside its box, where several fields divide
+   a row's field column (the lab page's Pipeline row: Spec and Site). The box is the field: the
+   field's edge, height, hover and ring (on the box, as the select inside draws none), so the
+   column has one left edge and the boxes share it equally (.form-controls > *). The select
+   takes what is left and may shrink below its options' width, so a long name never widens
+   the column or scrolls the page sideways. */
+.inline-field {
+  display: flex; align-items: center; gap: var(--space-2); min-width: 0; height: var(--control-md); padding-left: var(--space-3);
+  background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+}
+.inline-field:hover, .inline-field.is-hover { border-color: var(--text-muted); }
+.inline-field:has(> select:focus-visible), .inline-field.is-focus { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.inline-field:has(> select:disabled) { opacity: var(--opacity-disabled); background: var(--surface-sunken); }
+.inline-field:has(> select[aria-invalid="true"]), .form-row.is-invalid .form-controls > .inline-field { border-color: var(--danger-fg); }
+.inline-field-label { flex: none; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-muted); }
+/* No ring of its own, the browser's included: the box draws the one ring. */
+.inline-field > select { flex: 1 1 0; min-width: 0; max-width: 100%; height: 100%; padding-left: 0; border: 0; background: transparent; outline: none; }
+/* The box is what looks off; the select inside is not dimmed a second time. */
+.inline-field > select:disabled { opacity: 1; background: transparent; }
+.form-help, .form-error { margin: var(--space-1) 0 0; font-size: var(--fs-small); line-height: var(--lh-small); }
+/* A stacked grid (a dialog's one or two fields): each label above its field, the action under. */
+.form-grid.is-stacked { grid-template-columns: minmax(0, 1fr); }
+.form-grid.is-stacked > .form-row { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); }
+.form-grid.is-stacked .form-label { min-height: 0; }
+/* The action under the field, at the right edge (a dialog's Update Command). */
+.form-grid.is-stacked .form-action { align-self: flex-end; }
+.form-help { color: var(--text-muted); }
+/* The icon on the error's first line, however many it wraps to (P9). */
+.form-error { display: flex; align-items: flex-start; gap: var(--space-1); color: var(--danger-fg); }
+.form-error > svg.icon { margin-top: calc((var(--lh-small) - var(--icon-sm)) / 2); }
+
+/* kv_list: two columns, keys muted, 28 px lines; inside a form grid it takes its tracks.
+   Each cell centres its contents on the line, so a code value or a badge sits level with
+   its key (F1 S4). */
+/* A methodology's presets (methodologies.html): the group's heading names the methodology,
+   and each preset hangs off a rule beneath it so it reads as that methodology's. */
+.preset-group { padding: var(--space-4); border-top: 1px solid var(--border); }
+.preset-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-preset-min)), 1fr)); gap: var(--space-4); margin-top: var(--space-3); }
+.preset-list > .preset { padding: var(--space-4); background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.kv-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--space-3); align-items: baseline; margin: 0; }
+.form-grid > .kv-list { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.kv-list > dt, .kv-list > dd {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  margin: 0; padding: var(--space-1) 0; min-height: var(--row-dense); line-height: var(--lh-body);
+}
+.kv-list code { line-height: var(--lh-small); }
+.kv-list > dt { grid-column: 1; color: var(--text-muted); }
+.kv-list > dd { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
+
+/* toolbar: the bar over a table, the caller's group (filters) on the left and the trail
+   (its action) at the right edge. Each group is one control high and wraps within itself;
+   under 768 px the trail stacks under the lead, still at the right edge. */
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.toolbar-lead, .toolbar-trail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--control-md); }
+.toolbar-trail { margin-left: auto; justify-content: flex-end; }
+@media (max-width: 767px) {
+  .toolbar { flex-direction: column; align-items: stretch; }
+}
+/* pager: right-aligned under its table; both buttons always drawn. */
+nav.pager { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+.pager-text { color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+
+/* table: in its own scroll container, the header row stuck to its top. Separate borders,
+   since collapsed ones do not stick. */
+.table-wrap { overflow: auto; max-height: var(--size-table-max); }
+table.table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-small); line-height: var(--lh-small); }
+.table th {
+  position: sticky; top: 0; z-index: 1; height: var(--row); padding: 0 var(--space-3); text-align: left; white-space: nowrap;
+  background: var(--surface-sunken); color: var(--text-muted); border-bottom: 1px solid var(--border);
+  font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: var(--fw-medium);
+}
+.table td { height: var(--row); padding: 0 var(--space-3); text-align: left; vertical-align: middle; border-bottom: 1px solid var(--border-subtle); }
+.table tbody tr:last-child td { border-bottom: 0; }
+/* Hover marks a row that does something: one holding a link, or a table marked
+   .table-hover. */
+.table tbody tr:has(a[href]):hover, .table tbody tr:has(a[href]).is-hover, .table-hover tbody tr:hover, .table-hover tbody tr.is-hover { background: var(--surface-hover); }
+.table-dense th, .table-dense td { height: var(--row-dense); }
+/* multiline: cells that hold more than one line are padded off their hairlines. */
+.table-multiline td { padding-block: var(--space-2); }
+.table .num { text-align: right; }
+/* A row whose one destination is its link (app.js follows it on a click anywhere). */
+[data-row-link] { cursor: pointer; }
+/* Rows in a flush card that are not a table (the Installation files): a link at the left,
+   a tag at the right, the table's row height, hairlines and hover. */
+.card-rows { margin: 0; padding: 0; list-style: none; font-size: var(--fs-small); line-height: var(--lh-small); }
+.card-rows > li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--row); padding: var(--space-1) var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+.card-rows > li:last-child { border-bottom: 0; }
+.card-rows > li > a { min-width: 0; overflow-wrap: anywhere; }
+.card-rows > li:has(a[href]):hover { background: var(--surface-hover); }
+/* Row actions: quiet buttons in a right-aligned last column, as narrow as they are. */
+.table .actions { width: 1%; text-align: right; white-space: nowrap; }
+.table-nowrap td { white-space: nowrap; }
+/* The lab page's Files tables (lab.html): fixed columns, the same in every table, so File,
+   Kind, Note and the actions line up down the section; a long name is cut in its cell
+   (ui.truncated) and a long note wraps. */
+.files-table { table-layout: fixed; min-width: var(--size-files-table-min); }
+.files-table th.files-kind { width: var(--size-files-kind); }
+.files-table th:first-child { width: 40%; }
+.files-table th.actions { width: var(--size-files-action); }
+.files-table td { overflow-wrap: anywhere; }
+.files-table .node { height: auto; padding: 0; border: 0; background: none; }
+/* Under 1024 px the row's Cleanup drops its shown phrase (its name and tip keep it), so the
+   action column is Move to Workspace's width; Kind narrows, and File and Note share what is
+   left, so neither is cut to a few characters (S8). */
+@media (max-width: 1023px) {
+  .files-table .command-phrase { display: none; }
+  .files-table th.actions { width: var(--size-files-action-narrow); }
+  .files-table th.files-kind { width: var(--size-files-kind-narrow); }
+  .files-table th:first-child { width: auto; }
+}
+
+/* dialog: header, scrolling body, footer of right-aligned actions that stays in view. */
+.dialog {
+  width: min(var(--dialog-md), calc(100vw - var(--space-6))); max-height: calc(100vh - var(--space-7)); padding: 0;
+  border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface-overlay); color: var(--text);
+  box-shadow: var(--shadow-modal); overflow: hidden;
+}
+.dialog[open] { display: flex; flex-direction: column; }
+.dialog-sm { width: min(var(--dialog-sm), calc(100vw - var(--space-6))); }
+.dialog-lg { width: min(var(--dialog-lg), calc(100vw - var(--space-6))); }
+.dialog::backdrop { background: var(--backdrop); }
+/* Dividers on an overlay are --border: in dark, --border-subtle is the overlay's own colour
+   (F1 M7). The band keeps its edge, transparent over its fill, so both headers are one
+   height (F1 P7). */
+.dialog-header { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--border); }
+.dialog-header.is-band { border-bottom-color: transparent; }
+.dialog-title { margin: 0; font-size: var(--fs-heading); line-height: var(--lh-heading); font-weight: var(--fw-semibold); }
+.dialog-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--space-4) var(--space-5); }
+.dialog-body > * + * { margin-top: var(--space-3); }
+.dialog-body > :first-child { margin-top: 0; }
+.dialog-body > :last-child { margin-bottom: 0; }
+/* Cleanup's plan: a node's heading nearer its own steps than the last node's (P11). */
+.dialog-body > .plan-node + .plan-node { margin-top: var(--space-5); }
+/* The rebuild preview's diff (_preview_dialog.html, mounted by lab.js): the whole file, in a
+   box of its own height that scrolls inside, as the file page's editor does. */
+.preview-diff { height: var(--size-preview-diff); border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
+.preview-going-stale { margin: 0; padding-left: var(--space-5); }
+.dialog-footer { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); margin: 0; padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); }
+
+/* Reduced motion: nothing turns or sweeps; spinners and shimmer become a slow pulse. */
+@media (prefers-reduced-motion: reduce) {
+  .btn.is-busy .btn-spinner svg.icon, .htmx-request.btn .btn-spinner svg.icon, form.htmx-request .btn[type=submit] .btn-spinner svg.icon,
+  .badge-spinner svg.icon, .inline-spinner svg.icon, .badge-dot.is-pulsing, .skeleton-block {
+    animation: ui-pulse var(--dur-pulse-slow) ease-in-out infinite;
+  }
+  .page-progress::before { width: 100%; animation: ui-pulse var(--dur-pulse-slow) ease-in-out infinite; }
+  .task-bar[data-mode="indeterminate"] > .task-bar-fill { width: 100%; animation: ui-pulse var(--dur-pulse-slow) ease-in-out infinite; }
+}
+
+/* The component gallery (/design, templates/design.html). */
+.design-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-3); }
+.design-label { min-width: var(--size-design-label); color: var(--text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.design-stack { display: grid; gap: var(--space-3); }
+.design-row > .design-states { flex: 1 1 0; min-width: 0; }
+.design-row:has(> .design-states) { align-items: flex-start; }
+/* A specimen captioned with its state (Rest, Hover, ...); the states of one component in a row that wraps. */
+.design-states { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-4); }
+.design-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.design-state:has(> :is(.task-panel, .skeleton, .pipeline)) { align-items: stretch; }
+.design-state-label { color: var(--text-muted); font-size: var(--fs-caption); line-height: var(--lh-caption); }
+.design-state > :is(input:not([type="checkbox"]), select, textarea) { width: var(--size-specimen); }
+.design-check { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-small); line-height: var(--lh-small); }
+/* The top bar's links, drawn in a strip of the bar's height. */
+.design-topbar { display: flex; gap: var(--space-5); height: var(--topbar); padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-raised); }
+/* A narrow box, to show text cut where its container ends. */
+.design-narrow { display: inline-flex; max-width: var(--size-design-label); }
+/* An open dialog drawn in place (non-modal, static) so the gallery shows it without script.
+   Its width is capped by the viewport, as a modal's is; here it is also capped by the card. */
+.design-dialog-frame { padding: var(--space-5); background: var(--backdrop); border-radius: var(--radius-lg); }
+.design-dialog-frame > .dialog { position: static; margin: 0 auto; max-width: 100%; }
+
+/* lab-type cards (_lab_type_cards.html): three across in a wide dialog, one column on a phone.
+   The radio sits in the card's corner; the chosen card takes the accent border. */
+.type-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.type-cards-more { margin-top: var(--space-3); }
+.type-cards-more > summary { cursor: pointer; color: var(--text-muted); margin-bottom: var(--space-3); }
+.type-card {
+  position: relative; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; text-align: left;
+  padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--surface-raised); color: var(--text); font: inherit; cursor: pointer;
+}
+.type-card:hover { border-color: var(--border-strong); }
+.type-card:has(> input:checked) { border-color: var(--accent); box-shadow: var(--shadow-segment-chosen); }
+.type-card:has(> input:focus-visible), button.type-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+form.type-card { cursor: default; }
+form.type-card > button, form.type-card > .tip-host { margin-top: auto; align-self: flex-start; }
+.create-row { display: contents; }
+.guide-unused { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.guide-unused-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.guide-unused-why { color: var(--text-muted); }
+.type-card > input { position: absolute; top: var(--space-3); right: var(--space-3); margin: 0; }
+.type-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-right: var(--space-5); }
+.type-card-title { font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+.type-card-blurb, .type-card-recipe, .type-card-note { font-size: var(--fs-small); line-height: var(--lh-small); overflow-wrap: anywhere; }
+.type-card-blurb, .type-card-note { color: var(--text-muted); }
+.type-card-recipe { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-2); margin: 0; }
+.type-card-recipe > dt { color: var(--text-muted); }
+.type-card-recipe > dd { margin: 0; }
+@media (max-width: 767px) {
+  .type-cards { grid-template-columns: minmax(0, 1fr); }
+}
+fieldset.form-row { border: 0; padding: 0; margin: 0; min-width: 0; }

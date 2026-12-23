@@ -1,0 +1,166 @@
+{
+  "format": 2,
+  "lab_dir": "/labs/demo",
+  "pipelines": [
+    {
+      "fabric": "clab1",
+      "site": "clab1",
+      "platform": "containerlab",
+      "endpoint": "linux-host",
+      "bound": "bound/clab1@clab1.yaml",
+      "deployed": null,
+      "needs": [
+        {
+          "kind": "fabric-spec",
+          "path": "specs/clab1.yaml",
+          "state": "present",
+          "reason": null,
+          "field": null,
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "site",
+          "path": "sites/clab1.yaml",
+          "state": "present",
+          "reason": null,
+          "field": null,
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "platform",
+          "path": "platforms/containerlab.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "where",
+          "scaffold": null,
+          "why": null
+        }
+      ],
+      "steps": [
+        {
+          "id": "shape",
+          "state": "done",
+          "blocked_by": null,
+          "action": "scaffold",
+          "reason": null,
+          "does": "Choose what kind of lab this is; that writes its spec and, if it needs one, its site."
+        },
+        {
+          "id": "first-test",
+          "state": "done",
+          "blocked_by": null,
+          "action": null,
+          "reason": null,
+          "does": "Pick the workload the smoke test runs; each fitting one is listed with what it still needs."
+        },
+        {
+          "id": "details",
+          "state": "done",
+          "blocked_by": null,
+          "action": null,
+          "reason": null,
+          "does": "Fill in what the map marks missing or broken in sites/clab1.yaml."
+        },
+        {
+          "id": "discover",
+          "state": "not-needed",
+          "blocked_by": null,
+          "action": null,
+          "reason": null,
+          "does": null
+        },
+        {
+          "id": "build",
+          "state": "done",
+          "blocked_by": null,
+          "action": "producer",
+          "reason": null,
+          "does": "Build turns specs/clab1.yaml into a containerlab topology, bound/clab1@clab1.yaml; nothing is started yet."
+        },
+        {
+          "id": "deploy",
+          "state": "not-needed",
+          "blocked_by": null,
+          "action": null,
+          "reason": null,
+          "does": null
+        },
+        {
+          "id": "smoke",
+          "state": "done",
+          "blocked_by": null,
+          "action": "smoke",
+          "reason": null,
+          "does": "Smoke Test starts the containers and runs the first test between two hosts; it passes when traffic flows."
+        }
+      ],
+      "first_test": [
+        {
+          "workload": "fabricgym.connectivity",
+          "plugin": "fabricgym",
+          "declared_drives": true,
+          "has_smoke": true,
+          "ready": true,
+          "missing": [],
+          "smoke_argv": [
+            "run",
+            "connectivity",
+            "-t",
+            "/labs/demo/fabric/bound/clab1@clab1.yaml",
+            "--repetitions",
+            "1",
+            "--tags",
+            "smoke=true"
+          ]
+        },
+        {
+          "workload": "fabricgym.traffic",
+          "plugin": "fabricgym",
+          "declared_drives": true,
+          "has_smoke": true,
+          "ready": true,
+          "missing": [],
+          "smoke_argv": [
+            "run",
+            "traffic",
+            "-t",
+            "/labs/demo/fabric/bound/clab1@clab1.yaml",
+            "--duration",
+            "5",
+            "--tags",
+            "smoke=true"
+          ]
+        }
+      ],
+      "smoke": {
+        "run_id": "2026-11-24T10-15-00",
+        "result_id": 7,
+        "workload": "fabricgym.traffic",
+        "completed": true,
+        "traffic": true,
+        "reason": "throughput_gbps is 9.4",
+        "current_deploy": true,
+        "when": "2026-11-24T10-15-00+00:00"
+      },
+      "lab_type": "containerlab+linux-host",
+      "lab_type_title": "Try it on this machine"
+    }
+  ],
+  "edges": [
+    {
+      "from_path": "sites/clab1.yaml",
+      "field": "where",
+      "to_path": "platforms/containerlab.yaml",
+      "to_entry": null,
+      "resolved": true
+    }
+  ],
+  "unpaired": [],
+  "no_lab_type": null,
+  "init_blockers": [
+    "the lab already has a lab type"
+  ],
+  "warnings": []
+}

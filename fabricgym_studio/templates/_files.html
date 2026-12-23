@@ -1,0 +1,9 @@
+{% import "_ui.html" as ui %}
+{% call ui.table() %}<thead><tr><th>Path</th><th>Kind</th><th class="num">Size</th><th class="actions"><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
+{% for f in files %}<tr>
+  <td><a href="/run/{{ entry.run_id | urlencode }}/view/{{ f.path | urlencode }}">{{ f.path }}</a></td>
+  <td>{{ f.kind_label }}</td>
+  <td class="num" title="{{ f.size }} bytes">{{ f.size | human_size }}</td>
+  <td class="actions">{{ ui.link_button("Raw", "/run/" ~ (entry.run_id | urlencode) ~ "/file/" ~ (f.path | urlencode), variant="quiet", size="sm") }}</td>
+</tr>{% endfor %}
+</tbody>{% endcall %}

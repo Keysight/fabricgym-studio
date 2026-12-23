@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% from "_pipeline.html" import stages, node, command, running_tip with context %}
+{% import "_ui.html" as ui %}
+{% from "_create.html" import create_card with context %}
+{% from "_labs_status_cell.html" import status_of %}
+{% from "_pipelines_empty.html" import pipelines_empty_text %}
+{#- The Files section's tables (ui-refinement.md#lab-page, Files; design-language.md#data):
+    one compact table in a flush card, the same columns in each, File, Kind and Note, and,
+    when any row on the page has an action (``acted``), a right-aligned last column for them
+    (its header visually hidden; empty in a list with none), so every table's columns line
+    up (app.css .files-table). A read-only studio has none. The caller draws the body rows,
+    a cell for the actions in each when ``acted``; with no rows, ``empty`` is the card's
+    empty state. -#}
+{% macro files_table(acted=false, empty=none) -%}
+{%- set rows = caller() -%}
+{%- call ui.card(el="div", flush=true, attrs={"class": "files-card"}) -%}
+{%- if rows | trim or not empty -%}
+{%- call ui.table(dense=true, attrs={"class": "files-table"}) %}
+  <thead><tr><th>File</th><th class="files-kind">Kind</th><th>Note</th>{% if acted %}<th class="actions"><span class="visually-hidden">Action</span></th>{% endif %}</tr></thead>
+  <tbody>{{ rows }}
+  </tbody>
+{%- endcall -%}
+{%- else -%}
+{{ ui.empty_state(empty) }}
+{%- endif -%}
+{%- endcall -%}
+{%- endmacro %}
+
+{#- One of the lab's file lists: a region named by its sub-heading, which keeps the list's
+    count, then ``before`` (a slot for the list's answers) and its table. -#}
+{% macro files_list(title, count, key, acted=false, heading_id=none, before=none) -%}
+{%- set rows = caller() -%}
+{%- set hid = heading_id or key ~ "-heading" -%}
+<section class="files-list stack-sm" aria-labelledby="{{ hid }}">
+{{ ui.section_header(title, count=count, level=3, id=hid, focusable=heading_id is not none) }}
+{%- if before %}
+{{ before }}{% endif %}
+{% call files_table(acted=acted) %}{{ rows }}{% endcall %}
+</section>
+{%- endmacro %}
+{% block title %}{{ lab.name }} · Labs{% endblock %}
+{% block content %}
+<script src="{{ asset['lab.js'] }}" defer></script>
+{#- The page header (ui-refinement.md#lab-page): the lab's name with a badge summarising its
+    pipelines, which the status partial swaps in out of band (_lab_status.html; a skeleton
+    until then), the root with its Copy, and the page's banners under it. Plugin warnings are
+    banners here too, drawn with the page (a lab-changed redraw refreshes #lab-body only).
+    A lab with a problem (``problem``) has the Labs list's badge for it at once, a banner
+    titled with what is wrong, its reason and the way to put it right, and nothing below:
+    the lab cannot be read, so there are no pipelines, files or commands to draw. -#}
+{#- The Workspace lab draws no pipelines, so it has no summary of them. -#}
+{%- set badge %}{% if lab.is_workspace %}{% elif problem %}<span id="lab-summary">{{ status_of(problem.cell, in_header=true) }}</span>
+{%- else %}<span id="lab-summary">{{ ui.skeleton("badge") }}</span>{% endif %}
+{%- if guided %} <span id="lab-rollup" class="lab-rollup"></span>{% endif %}{% endset %}
+{#- The Workspace lab's meta text is what it is for, ending with its root, led in by "Root:". -#}
+{%- set meta %}{% if lab.is_workspace %}The Workspace lab holds what FabricGym ships and the setup labs share
+  (credentials, profiles, platforms, config templates). A lab's page can move its shared
+  setup here, or it can be put here by hand.
+  <span>Root:</span> {% endif %}{{ ui.copyable(lab.root, "Copy Path") }}{% endset %}
+{%- set banners = ctx.version_warning or problem or read_only or warnings %}
+{%- macro page_banners() %}
+{% if ctx.version_warning %}{% call ui.banner("warning") %}{{ ctx.version_warning }}{% endcall %}{% endif %}
+{% if problem %}{% set open_file = ui.link_button("Open the Labs File", problem.href) if problem.href else none -%}
+{% call ui.banner("danger", title=problem.title, actions=open_file) %}{{ problem.text }}{% endcall %}{% endif %}
+{% if read_only %}
+{% call ui.banner("warning") %}{{ read_only }}.{% endcall %}
+{% endif %}
+{% for w in warnings %}{% call ui.banner("warning", attrs={"class": "plugin-banner"}) %}{{ w }}{% endcall %}{% endfor %}
+{%- endmacro %}
+{%- if banners %}
+{% call ui.page_header(lab.name, crumbs=[("Labs", "/labs"), (lab.name, none)], badge=badge, meta=meta, focusable=true) %}{{ page_banners() }}{% endcall %}
+{%- else %}
+{{ ui.page_header(lab.name, crumbs=[("Labs", "/labs"), (lab.name, none)], badge=badge, meta=meta, focusable=true) }}
+{%- endif %}
+{% if not problem %}
+{#- The command panel's place, under the header: every reply for it (the run's, a refusal's,
+    task.js's final redraw) fills it, so it is never replaced and never nested. While its
+    command runs it stays in view under the top bar: the panel is drawn sticky then, and
+    app.css makes this host ([data-sticky-host]) the sticky element, as the panel alone
+    could not stick inside a box its own height. -#}
+<div id="command-output" class="command-output stack-sm" data-sticky-host hx-get="/partials/labs/{{ lab.id }}/run" hx-trigger="load" hx-swap="innerHTML"></div>
+{% endif %}
+
+{#- Refreshed in place when a command starts or ends. hx-disinherit keeps its hx-select and
+    hx-swap off the buttons inside, whose responses are dialogs and output panels. It is a
+    section of the page's stack: 24 px under the header, and 32 px under a task panel
+    (app.css's layout primitives), its first block its first child. -#}
+{% if not problem %}
+<div id="lab-body" class="section" hx-get="/labs/{{ lab.id }}" hx-select="#lab-body" hx-swap="outerHTML"
+  hx-trigger="lab-changed from:body" hx-disinherit="*">
+{%- if lab.is_workspace %}
+{#- The Workspace lab draws no pipelines: it holds what
+    FabricGym ships and the setup labs share. Its Pipelines section says where pipelines
+    go, and lists the files here that belong in a lab (``misplaced``: neither shared setup
+    nor shipped), a live deployment among them with its Cleanup. -#}
+{%- set misplaced_acted = (misplaced | selectattr("vals") | list | length > 0) and ctx.access.can("change_lab") %}
+<section class="stack" aria-labelledby="pipelines-heading">
+{{ ui.section_header("Pipelines", id="pipelines-heading") }}
+{% call ui.card(el="div") %}
+<div class="stack-sm">
+<p>Pipelines belong in a lab, not the Workspace lab. To build one, even from a shipped
+  example, add a lab on the Labs page and create it there.</p>
+<div>{{ ui.link_button("Go to Labs", "/labs") }}</div>
+</div>
+{% endcall %}
+{% if misplaced %}
+{%- set misplaced_note %}<p class="list-note muted">A pipeline's own files, built or written here. Move them into a lab's directory by hand, tearing down a live deployment first.</p>{% endset %}
+{% call files_list("Files That Belong in a Lab", misplaced | length, "files-misplaced", acted=misplaced_acted, before=misplaced_note) %}
+  {%- for m in misplaced %}
+    <tr><td>{{ node(m.f, "") }}</td><td>{{ m.f.kind.kind | kind_title }}</td>
+      <td>{% if m.destroyed %}{{ ui.tag("destroyed") }}{% endif %}</td>
+      {%- if misplaced_acted %}
+      <td class="actions">{% if m.vals %}{{ command("cleanup", "Cleanup", commands.cleanup, m.vals, show_phrase=true) }}{% endif %}</td>
+      {%- endif %}</tr>
+  {%- endfor %}
+{% endcall %}
+{% endif %}
+</section>
+{%- else %}
+{#- The Create card is at the page's foot: the header's Create jumps to it (lab.js focuses
+    its first field; without script, the link still scrolls). A viewer who may not run
+    commands gets none, as they get no card. -#}
+{%- if ctx.access.can("run_commands") and (pipeline_row or scaffolds) %}
+{%- set create_jump = ui.link_button("Create", "#create-heading", icon="plus", attrs={"data-jump-create": ""}) %}
+{%- else %}{% set create_jump = none %}
+{%- endif %}
+{{ ui.section_header("Pipelines", count=pipelines | length, action=create_jump, attrs={"id": "pipelines-header"}, count_id="pipelines-count") }}
+{% if pipelines %}<div id="pipelines-note" class="pipelines-note"></div>{% endif %}
+{#- The setup guide (_lab_guide.html): core's lab status, loaded after the page and again
+    with each redraw of this body, so after every command and Create. It fills this place
+    (warnings, and the guides of pipelines not charted yet), each charted pipeline's slot
+    and the header's rollup (#lab-rollup). -#}
+{% if guided %}<div id="lab-guide" class="lab-guide stack-sm" hx-get="/partials/labs/{{ lab.id }}/guide" hx-trigger="load" hx-swap="innerHTML"></div>{% endif %}
+{% for entry in pipelines %}
+{{ stages(entry) }}
+{% else %}
+{#- In a card, as a table's is. The guide partial replaces it: a lab with no lab type draws
+    its cards here, any other its empty state, with the files no pipeline uses. -#}
+{%- if guided %}
+{%- set empty = "Loading the lab's setup…" %}
+{%- else %}
+{%- set empty = pipelines_empty_text(ctx.access.can("run_commands"), pipeline_row, to_create) %}
+{%- endif %}
+{#- In its own box, which the guide partial empties when it draws a pipeline the page
+    does not chart yet (a spec and site with no bound file): its card is the next step. -#}
+<div id="pipelines-empty">{% call ui.card(el="div", flush=true) %}{{ ui.empty_state(empty) }}{% endcall %}</div>
+{% endfor %}
+{#- One legend line under the section (ui-refinement.md#lab-page): each effect's icon and
+    phrase, for the commands the pipelines offer. -#}
+{% if pipelines and ctx.access.granted %}
+{%- set present = [] %}{% for c in commands.values() if c %}{% set _ = present.append(c.effect) %}{% endfor %}
+{{ ui.effect_legend(present) }}
+{% endif %}
+
+{{ create_card() }}
+{%- endif %}
+
+{%- set cleanup_rows = unlinked | selectattr("vals") | list if commands.cleanup and ctx.access.can("change_lab") else [] %}
+{%- set share = movable if ctx.access.can("manage_labs") else [] %}
+{%- set acted = (cleanup_rows or share) | length > 0 %}
+{%- set no_action %}{% if acted %}<td class="actions"></td>{% endif %}{% endset %}
+{% if lab.is_workspace %}
+<section class="stack-sm" aria-labelledby="files-heading">
+{{ ui.section_header("Files", id="files-heading") }}
+{% call files_table(empty="No files yet. What FabricGym ships and the setup labs share appear here.") %}
+  {%- for f in workspace_files %}
+    <tr><td>{{ node(f, "") }}</td><td>{{ (f.kind.kind if f.kind else "other") | kind_title }}</td>
+      <td>{% if f.shipped %}{{ ui.tag("shipped", tip=shipped_note) }}{% endif %}</td></tr>
+  {%- endfor %}
+{% endcall %}
+</section>
+{% elif view.unpaired or unpaired_plugins or unlinked or other or share %}
+{{ ui.section_header("Files") }}
+<div class="stack">
+{% if view.unpaired or unpaired_plugins %}
+{% call files_list("Not in a Pipeline", view.unpaired | length + unpaired_plugins | length, "files-unpaired", acted=acted) %}
+  {%- for f in view.unpaired %}
+    <tr><td>{{ node(f, "") }}</td><td>{{ f.kind.kind | kind_title }}</td><td></td>{{ no_action }}</tr>
+  {%- endfor %}
+  {%- for pf in unpaired_plugins %}
+    <tr><td>{{ ui.file_node(pf.file.label, pf.href, pf.file.origin) }}</td><td>{{ pf.file.kind | kind_title }}</td>
+      <td>plugin {{ pf.file.plugin }}{% if not pf.file.inside_lab %} {{ ui.tag("read-only", tip="outside the lab, so read-only") }}{% endif %}</td>{{ no_action }}</tr>
+  {%- endfor %}
+{% endcall %}
+{% endif %}
+
+{% if unlinked %}
+{% call files_list("Deployed Files Not Linked", unlinked | length, "files-unlinked", acted=acted) %}
+  {%- for entry in unlinked %}
+    <tr><td>{{ node(entry.u.file, "") }}</td><td>{{ (entry.u.file.kind.kind if entry.u.file.kind else "other") | kind_title }}</td>
+      <td>{% if entry.u.destroyed %}{{ ui.tag("destroyed") }} {% endif %}{{ entry.u.reason }}</td>
+      {%- if acted %}
+      <td class="actions">{% if entry.vals and cleanup_rows %}{{ command("cleanup", "Cleanup", commands.cleanup, entry.vals, show_phrase=true) }}{% endif %}</td>
+      {%- endif %}</tr>
+  {%- endfor %}
+{% endcall %}
+{% endif %}
+
+{% if other %}
+{#- A note the same on every row is said once, under the list's heading. -#}
+{%- set other_note %}<p class="list-note muted">These match no kind the installation describes.</p>{% endset %}
+{% call files_list("Other Files", other | length, "files-other", acted=acted, before=other_note) %}
+  {%- for f in other %}
+    <tr><td>{{ node(f, "") }}</td><td>{{ "other" | kind_title }}</td><td></td>{{ no_action }}</tr>
+  {%- endfor %}
+{% endcall %}
+{% endif %}
+
+{% if share %}
+{#- Where a Move's answer goes (ui-refinement.md#other-waits): a refusal's danger banner, or
+    nothing once a move succeeds (its toast says so, and "lab-changed" redraws this page).
+    The redraw drops the moved row, so static/lab.js gives focus to the next row's Move,
+    else this list's heading (#share-heading), else the page title. -#}
+{%- set move_result %}<p class="list-note muted">Move to Workspace moves a file to the Workspace lab, for every lab.</p>
+<div id="move-result"></div>{% endset %}
+{% call files_list("Share with Other Labs", share | length, "share", acted=true, heading_id="share-heading", before=move_result) %}
+  {%- for f in share %}
+    <tr><td>{{ node(f, "") }}</td><td>{{ f.kind.kind | kind_title }}</td><td></td>
+      <td class="actions"><form method="post" action="/labs/{{ lab.id }}/move" hx-post="/labs/{{ lab.id }}/move" hx-target="#move-result" hx-swap="innerHTML"><input type="hidden" name="path" value="{{ f.rel }}">
+        {{- ui.button("Move to Workspace", variant="quiet", type="submit", size="sm") }}</form></td></tr>
+  {%- endfor %}
+{% endcall %}
+{% endif %}
+</div>
+{% endif %}
+{#- The out-of-date check: its badges go out of band, to the header's summary, to each
+    pipeline's placeholder and stage notes, and to the note under the Pipelines heading
+    (_lab_status.html). Fetched from here, so each redraw checks again; last, so the
+    body's first block is its first child. -#}
+{% if not lab.is_workspace %}<div hidden hx-get="/partials/labs/{{ lab.id }}/status" hx-trigger="load" hx-swap="none"></div>{% endif %}
+
+</div>
+{% endif %}
+
+<div id="command-dialog"></div>
+{%- set cleanup = commands.cleanup if ctx.access.can("change_lab") and not problem else none %}
+{%- if cleanup %}
+{#- Cleanup's dialog while core's plan is fetched (ui-refinement.md#other-waits): past
+    300 ms of the confirm, static/lab.js opens this at once and the real dialog replaces it.
+    Its band, title and focus are the real one's (_command_dialog.html); the plan is a
+    skeleton, and there is nothing to confirm yet. -#}
+{%- set icon, phrase = effects[cleanup.effect] -%}
+{%- set cancel_attrs = {"data-close-dialog": ""} -%}
+{%- if cleanup.effect in ("changes-lab", "tears-down") %}{% set cancel_attrs = dict(cancel_attrs, autofocus="") %}{% endif -%}
+{%- set footer %}{{ ui.button("Cancel", attrs=cancel_attrs) }}{% endset %}
+<template id="cleanup-skeleton">
+{%- call ui.dialog(titles.cleanup ~ ": this " ~ phrase, icon=icon, width="lg", band=cleanup.effect, footer=footer, attrs={"class": "command-dialog"}) %}{{ ui.skeleton("text", 2) }}{{ ui.skeleton("rows", 4) }}{% endcall -%}
+</template>
+{%- endif %}
+{% endblock %}

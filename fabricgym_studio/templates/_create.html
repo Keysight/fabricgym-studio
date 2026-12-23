@@ -1,0 +1,94 @@
+{#- The lab page's Create section (ui-refinement.md#lab-page): a section heading over a card
+    of one form grid whose rows are separate forms, each posting what it posted before,
+    into #command-output. The rows share the grid's columns (form_row's subgrid), so the
+    fields and the equal-width buttons line up whatever the labels' lengths
+    (design-language.md#alignment); the buttons are the fields' 32 px (M4). After a Create finishes, the section names it
+    (``created``: its run, its row's form and the name), so static/lab.js leaves that
+    name out of the field it keeps across the page's redraw (R-F2-8).
+
+    lab.html imports create_card with context. Rendered on its own with ``refused``, this
+    draws only that scaffold row, its error under the name and the typed name kept: the
+    answer to a refused name posted by htmx, which retargets it onto the row
+    (lab_page_routes._run). app.js then puts focus back in the field. -#}
+{% from "_pipeline.html" import running_tip with context %}
+{% import "_ui.html" as ui %}
+
+{#- The Pipeline row's two selects, each in a box holding its label (ui.inline_field), so
+    the field column keeps one left edge and the two boxes share it equally (M4). Each
+    one's one name is its inline label, read as "Pipeline Spec" and "Pipeline Site" (the
+    prefix visually hidden), so neither is taken for the Site row's field; the row's help
+    (``help_id``) describes both. The gallery's Form Grid draws its Pipeline row with this
+    too. -#}
+{% macro pipeline_fields(specs, sites, help_id) -%}
+{% call ui.inline_field("Spec", prefix="Pipeline") %}<select name="fabric" aria-describedby="{{ help_id }}">{% for s in specs %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select>{% endcall %}
+{% call ui.inline_field("Site", prefix="Pipeline") %}<select name="site" aria-describedby="{{ help_id }}">{% for s in sites %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select>{% endcall %}
+{%- endmacro %}
+
+{% macro scaffold_row(kind, part, value="", error=none) -%}
+{%- set row_id = "create-kind-" ~ kind.kind -%}
+{%- set field_id = row_id ~ "-name" -%}
+{%- set create %}{{ ui.command_button("scaffold", "Create", kind.scaffold.effect, attrs={"type": "submit"}, disabled=running is not none, tip=running_tip(), size="md") }}{% endset -%}
+{%- set form_attrs = {
+  "id": row_id,
+  "data-refocus-invalid": "",
+  "hx-post": "/labs/" ~ lab.id ~ "/run",
+  "hx-target": "#command-output",
+  "hx-swap": "innerHTML",
+} -%}
+{#- After a Create the page stays where it was: the row it was typed in names the file it
+    made, with an Edit link to its editor (lab_page_routes._created). -#}
+{%- set made = none -%}
+{%- if created is defined and created and created.form == row_id and not error -%}
+{%- set made %}<span class="create-made">Created <code>{{ created.rel }}</code> {{ ui.link_button("Edit", created.href, size="sm") }}</span>{% endset -%}
+{%- endif -%}
+{% call ui.form_row(kind.kind | kind_title(title=true), for_id=field_id, error=error, help=made, action=create, el="form", attrs=form_attrs) %}
+  <input type="hidden" name="action" value="scaffold">
+  <input type="hidden" name="kind" value="{{ kind.kind }}">
+  <input type="text" id="{{ field_id }}" name="name" required placeholder="{{ part }} name" value="{{ value }}"
+    {%- if error %} aria-invalid="true" aria-describedby="{{ field_id }}-error"{% endif %}>
+{% endcall %}
+{%- endmacro %}
+
+{#- ``pipeline_row`` (the page's context, lab_page_routes._lab_page) says whether the
+    Pipeline row is drawn: a Build command, and a spec and a site to pair. -#}
+{% macro create_card() -%}
+{%- if ctx.access.can("run_commands") and (pipeline_row or scaffolds) %}
+{%- set present = [] %}
+{%- if pipeline_row %}{% set _ = present.append(commands.build.effect) %}{% endif %}
+{%- for kind, _part in scaffolds %}{% set _ = present.append(kind.scaffold.effect) %}{% endfor %}
+{%- set section_attrs = {"class": "section create-section", "aria-labelledby": "create-heading"} %}
+{%- if created is defined and created %}{% set section_attrs = dict(section_attrs, **{"data-created-run": created.run, "data-created-form": created.form, "data-created-name": created.name}) %}{% endif %}
+<section{{ section_attrs | xmlattr }}>
+{{ ui.section_header("Create", id="create-heading") }}
+{% call ui.card(el="div", attrs={"class": "create-card"}) %}
+{{ ui.effect_legend(present) }}
+{% call ui.form_grid() %}
+{%- if pipeline_row %}
+{%- set build %}{{ ui.command_button("build", "Build", commands.build.effect, attrs={"type": "submit"}, disabled=running is not none, tip=running_tip(), size="md") }}{% endset %}
+{%- set pipeline_attrs = {
+  "id": "create-pipeline",
+  "hx-post": "/labs/" ~ lab.id ~ "/run",
+  "hx-target": "#command-output",
+  "hx-swap": "innerHTML",
+} %}
+{% call ui.form_row("Pipeline", help="Builds the chosen spec for the chosen site; a pair already built is rebuilt.", help_id="create-pipeline-help", action=build, el="form", attrs=pipeline_attrs) %}
+  <input type="hidden" name="action" value="build">
+  {{ pipeline_fields(new_specs, new_sites, "create-pipeline-help") }}
+{% endcall %}
+{%- endif %}
+{%- for kind, part in scaffolds %}
+{%- if kind.kind in ("fabric-spec", "site") %}
+{#- The partial of a lab with no lab type empties these two rows (id by kind): the lab-type
+    cards create them. display: contents keeps the row in the grid's columns. -#}
+<div class="create-row" id="create-row-{{ kind.kind }}">{{ scaffold_row(kind, part) }}</div>
+{%- else %}
+{{ scaffold_row(kind, part) }}
+{%- endif %}
+{%- endfor %}
+{% endcall %}
+{% endcall %}
+</section>
+{%- endif %}
+{%- endmacro %}
+
+{%- if refused is defined and refused %}{{ scaffold_row(refused.kind, refused.part, refused.value, refused.error) }}{% endif %}

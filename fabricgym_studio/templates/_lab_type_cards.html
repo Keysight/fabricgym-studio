@@ -1,0 +1,58 @@
+{#- One card per lab type, from lab.shapes.TypeCard. Every string
+    on a card is core's, drawn as given (autoescaped); the only words here are the fixed labels
+    (Start here, Creates, You fill in, nothing, First test, needs, or, N more, Use this type).
+    mode="radio": Add Lab's choice, <input type="radio" name="shape">, the recommended card checked.
+    mode="button": a form per card posting action=lab-init and type=<value> to the lab's run
+    route (/confirm instead when ``at_once`` is false: lab init's effect is not run-at-once,
+    as the command macro in _pipeline.html decides), its button "Use this type" at ``effect``
+    (lab init's, from the description; a lab with no lab type); lab is that lab, disabled_reason (core's lines) disables every
+    button and is its tip. Featured cards come first; the rest sit under "N more". -#}
+{% import "_ui.html" as ui %}
+{% macro card(c, mode, lab=none, disabled_reason=none, effect=none, at_once=true) -%}
+{%- set body -%}
+<span class="type-card-head"><span class="type-card-title">{{ c.title }}</span>{% if c.recommended %}{{ ui.tag("Start here") }}{% endif %}</span>
+<span class="type-card-blurb">{{ c.blurb }}</span>
+<dl class="type-card-recipe">
+<dt>Creates</dt><dd>{{ c.creates_words }}</dd>
+<dt>You fill in</dt><dd>{% if c.fill_in %}{{ c.fill_in | join(" · ") }}{% else %}nothing{% endif %}</dd>
+{%- if c.first_tests %}
+<dt>First test</dt><dd>{% for workload, needs in c.first_tests %}{% if not loop.first %} or {% endif %}{{ workload }}{% if needs %} (needs: {{ needs | join(", ") }}){% endif %}{% endfor %}</dd>
+{%- endif %}
+</dl>
+{%- if c.note %}<span class="type-card-note">{{ c.note }}</span>{% endif -%}
+{%- endset -%}
+{%- if mode == "radio" -%}
+<label class="type-card"><input type="radio" name="shape" value="{{ c.value }}"{% if c.recommended %} checked{% endif %}>{{ body }}</label>
+{%- else -%}
+{%- if at_once -%}
+<form class="type-card" method="post" action="/labs/{{ lab.id }}/run" hx-post="/labs/{{ lab.id }}/run" hx-target="#command-output" hx-swap="innerHTML">
+{%- else -%}
+<form class="type-card" method="post" action="/labs/{{ lab.id }}/confirm" hx-post="/labs/{{ lab.id }}/confirm" hx-target="#command-dialog" hx-swap="innerHTML">
+{%- endif %}
+<input type="hidden" name="action" value="lab-init">
+<input type="hidden" name="type" value="{{ c.value }}">
+{{ body }}
+{{ ui.command_button("lab-init", "Use this type", effect, attrs={"type": "submit"}, disabled=disabled_reason is not none, tip=disabled_reason) }}
+</form>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro type_cards(cards, mode, lab=none, disabled_reason=none, effect=none, at_once=true) -%}
+{%- set featured = cards | selectattr("featured") | list -%}
+{%- set more = cards | rejectattr("featured") | list -%}
+<div class="type-cards">
+{%- for c in featured %}
+{{ card(c, mode, lab, disabled_reason, effect, at_once) }}
+{%- endfor %}
+</div>
+{%- if more %}
+<details class="type-cards-more"{% if mode == "radio" and more | selectattr("recommended") | list %} open{% endif %}>
+<summary>{{ more | length }} more</summary>
+<div class="type-cards">
+{%- for c in more %}
+{{ card(c, mode, lab, disabled_reason, effect, at_once) }}
+{%- endfor %}
+</div>
+</details>
+{%- endif %}
+{%- endmacro %}

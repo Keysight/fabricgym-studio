@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Methodologies · FabricGym results{% endblock %}
+{% block content %}
+{{ ui.page_header("Methodologies", meta="The procedures installed here, by the plugin that contributes them. Open one to see the experiments run with it.") }}
+{#- One flush card per plugin, its methodologies a table, or the card's empty state
+    (ui-refinement.md#results). Each row is a link to the methodology's experiments (RD3). -#}
+{% if not plugins %}
+{%- set empty %}No methodologies are installed. A plugin publishes one through the <code>fabricgym.methodologies</code> entry-point group.{% endset -%}
+{% call ui.card(flush=true) %}{{ ui.empty_state(empty, icon="puzzle") }}{% endcall %}
+{% else %}
+{% for heading, items in plugins %}
+{% call ui.card(title=heading, flush=true) %}
+{% call ui.table() %}
+  <thead><tr><th>Methodology</th><th>Id</th><th class="num">Presets</th><th class="num">Experiments</th></tr></thead>
+  <tbody>
+  {% for m in items %}
+    <tr data-row-link><td><a href="{{ m.href }}" data-row-target>{{ m.title }}</a></td><td><code>{{ m.id }}</code></td><td class="num">{{ m.presets | length }}</td><td class="num">{{ m.experiments }}</td></tr>
+  {% endfor %}
+  </tbody>
+{% endcall %}
+{#- Each methodology's presets as one group under a heading naming it, so two presets read
+    as that methodology's and never run together with another's. -#}
+{% for m in items if m.presets %}
+{%- set gid = "presets-" ~ m.id | replace(".", "-") -%}
+<section class="preset-group stack-sm" aria-labelledby="{{ gid }}">
+{{ ui.section_header("Presets of " ~ m.title, count=m.presets | length, level=3, id=gid) }}
+<p class="form-help">Each preset below creates an experiment of <code>{{ m.id }}</code>.</p>
+<div class="preset-list">
+{% for p in m.presets %}{% with methodology = m %}{% include "_preset_create.html" %}{% endwith %}{% endfor %}
+</div>
+</section>
+{% endfor %}
+{% endcall %}
+{% endfor %}
+{% endif %}
+{% endblock %}

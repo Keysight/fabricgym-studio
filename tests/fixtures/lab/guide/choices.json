@@ -1,0 +1,494 @@
+{
+  "entries": {
+    "credentials": {}
+  },
+  "format": 1,
+  "sources": {
+    "chassis-kinds": [
+      {
+        "description": "fabricgym.ixos",
+        "origin": "shipped",
+        "value": "keysight-aresone"
+      }
+    ],
+    "credential-methods": [
+      {
+        "description": "mTLS client material for gNMI.",
+        "origin": "shipped",
+        "value": "gnmi_mtls"
+      },
+      {
+        "description": "Username/password SSH credential.",
+        "origin": "shipped",
+        "value": "password"
+      },
+      {
+        "description": "Use a running SSH agent for authentication.",
+        "origin": "shipped",
+        "value": "ssh_agent"
+      },
+      {
+        "description": "Username + private-key-file SSH credential.",
+        "origin": "shipped",
+        "value": "ssh_key"
+      }
+    ],
+    "files:credentials": [],
+    "files:profile": [
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "keysight-aresone-host"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "netshoot-host"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "netshoot-router"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "netshoot-router-bgp"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "netshoot-router-bgp-fast"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "nxos-leaf-roce"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "nxos-spine-roce"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "sonic-leaf"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "sonic-leaf-bgp"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "sonic-leaf-frr"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "sonic-spine"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "sonic-spine-bgp"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "sonic-spine-frr"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "sonic-vm-leaf-frr"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "sonic-vm-spine-frr"
+      }
+    ],
+    "nos": [
+      {
+        "description": "fabricgym.ixos",
+        "origin": "shipped",
+        "value": "keysight-aresone"
+      },
+      {
+        "description": "fabricgym.linux",
+        "origin": "shipped",
+        "value": "linux"
+      },
+      {
+        "description": "fabricgym.nxos",
+        "origin": "shipped",
+        "value": "nxos-9300v"
+      },
+      {
+        "description": "fabricgym.nxos",
+        "origin": "shipped",
+        "value": "nxos-9500v"
+      },
+      {
+        "description": "fabricgym.sonic",
+        "origin": "shipped",
+        "value": "sonic"
+      },
+      {
+        "description": "fabricgym.sonic",
+        "origin": "shipped",
+        "value": "sonic-vm"
+      }
+    ],
+    "nos-kinds": [
+      {
+        "description": "fabricgym.ixos",
+        "origin": "shipped",
+        "value": "ixos"
+      },
+      {
+        "description": "fabricgym.linux",
+        "origin": "shipped",
+        "value": "linux"
+      },
+      {
+        "description": "fabricgym.nxos",
+        "origin": "shipped",
+        "value": "nxos-9300v"
+      },
+      {
+        "description": "fabricgym.nxos",
+        "origin": "shipped",
+        "value": "nxos-9500v"
+      },
+      {
+        "description": "fabricgym.sonic",
+        "origin": "shipped",
+        "value": "sonic"
+      },
+      {
+        "description": "fabricgym.sonic",
+        "origin": "shipped",
+        "value": "sonic-vm"
+      }
+    ],
+    "platforms": [
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "containerlab"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "nic-host"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "physical"
+      },
+      {
+        "description": "",
+        "origin": "shipped",
+        "value": "physical-l2"
+      }
+    ],
+    "shapes": [
+      {
+        "blurb": "Emulated switches and Linux hosts in containerlab; nothing to cable.",
+        "creates": [
+          "spec"
+        ],
+        "description": "Emulated switches and Linux hosts on this machine",
+        "endpoints": "linux-host",
+        "featured": true,
+        "fill_in": [],
+        "first_tests": [
+          {
+            "needs": [],
+            "workload": "fabricgym.connectivity"
+          },
+          {
+            "needs": [],
+            "workload": "fabricgym.traffic"
+          }
+        ],
+        "origin": "shipped",
+        "platform": "containerlab",
+        "rank": 0,
+        "recommended": true,
+        "scaffold": [
+          "--where",
+          "containerlab",
+          "--endpoints",
+          "linux-host"
+        ],
+        "title": "Try it on this machine",
+        "value": "containerlab+linux-host",
+        "words": "Emulated switches and Linux hosts on this machine",
+        "workloads": [
+          "fabricgym.connectivity",
+          "fabricgym.traffic"
+        ]
+      },
+      {
+        "blurb": "Routed switches you reach over the network, with Linux hosts.",
+        "creates": [
+          "spec",
+          "site"
+        ],
+        "description": "Real switches (physical) with Linux hosts",
+        "endpoints": "linux-host",
+        "featured": true,
+        "fill_in": [
+          "switch logins, in a credential store",
+          "switch addresses and cabling (or run Discover)",
+          "a Discover run against the switches"
+        ],
+        "first_tests": [
+          {
+            "needs": [],
+            "workload": "fabricgym.connectivity"
+          },
+          {
+            "needs": [],
+            "workload": "fabricgym.traffic"
+          }
+        ],
+        "origin": "shipped",
+        "platform": "physical",
+        "rank": 10,
+        "recommended": false,
+        "scaffold": [
+          "--where",
+          "physical",
+          "--endpoints",
+          "linux-host"
+        ],
+        "title": "Real switches + Linux hosts",
+        "value": "physical+linux-host",
+        "words": "Real switches (physical) with Linux hosts",
+        "workloads": [
+          "fabricgym.connectivity",
+          "fabricgym.traffic"
+        ]
+      },
+      {
+        "blurb": "Routed switches with a keysight-aresone chassis sending the traffic.",
+        "creates": [
+          "spec",
+          "site"
+        ],
+        "description": "Real switches (physical) with a keysight-aresone chassis",
+        "endpoints": "keysight-aresone",
+        "featured": true,
+        "fill_in": [
+          "switch logins, in a credential store",
+          "switch addresses and cabling (or run Discover)",
+          "a Discover run against the switches",
+          "the chassis address and login"
+        ],
+        "first_tests": [
+          {
+            "needs": [
+              "DSE controller address as ip:port. Without a block or flag the run uses localhost:50001, the DSE container's published port.",
+              "DSE storage address as ip:port. Without a block or flag the run uses the controller's host with port 49999."
+            ],
+            "workload": "keysight.kaidcb"
+          },
+          {
+            "needs": [
+              "OTG server address passed to snappi.api: 'host:port' for the default grpc transport, or 'https://host:port' with transport http.",
+              "Template for each rank's OTG port location over the endpoint fields {name}, {kind}, {control_address}, {port_id}, {fabric_ip}, {peer_ip}, e.g. '{control_address};{port_id}'."
+            ],
+            "workload": "otg.ccl"
+          }
+        ],
+        "origin": "shipped",
+        "platform": "physical",
+        "rank": 11,
+        "recommended": false,
+        "scaffold": [
+          "--where",
+          "physical",
+          "--endpoints",
+          "keysight-aresone"
+        ],
+        "title": "Real switches + keysight-aresone",
+        "value": "physical+keysight-aresone",
+        "words": "Real switches (physical) with a keysight-aresone chassis",
+        "workloads": [
+          "keysight.kaidcb",
+          "otg.ccl"
+        ]
+      },
+      {
+        "blurb": "L2-only switches you reach over the network, with Linux hosts.",
+        "creates": [
+          "spec",
+          "site"
+        ],
+        "description": "Real switches (physical-l2) with Linux hosts",
+        "endpoints": "linux-host",
+        "featured": false,
+        "fill_in": [
+          "switch logins, in a credential store",
+          "switch addresses and cabling (or run Discover)",
+          "a Discover run against the switches"
+        ],
+        "first_tests": [
+          {
+            "needs": [],
+            "workload": "fabricgym.connectivity"
+          },
+          {
+            "needs": [],
+            "workload": "fabricgym.traffic"
+          }
+        ],
+        "origin": "shipped",
+        "platform": "physical-l2",
+        "rank": 20,
+        "recommended": false,
+        "scaffold": [
+          "--where",
+          "physical-l2",
+          "--endpoints",
+          "linux-host"
+        ],
+        "title": "Real switches (L2 only) + Linux hosts",
+        "value": "physical-l2+linux-host",
+        "words": "Real switches (physical-l2) with Linux hosts",
+        "workloads": [
+          "fabricgym.connectivity",
+          "fabricgym.traffic"
+        ]
+      },
+      {
+        "blurb": "L2-only switches with a keysight-aresone chassis sending the traffic.",
+        "creates": [
+          "spec",
+          "site"
+        ],
+        "description": "Real switches (physical-l2) with a keysight-aresone chassis",
+        "endpoints": "keysight-aresone",
+        "featured": false,
+        "fill_in": [
+          "switch logins, in a credential store",
+          "switch addresses and cabling (or run Discover)",
+          "a Discover run against the switches",
+          "the chassis address and login"
+        ],
+        "first_tests": [
+          {
+            "needs": [
+              "DSE controller address as ip:port. Without a block or flag the run uses localhost:50001, the DSE container's published port.",
+              "DSE storage address as ip:port. Without a block or flag the run uses the controller's host with port 49999."
+            ],
+            "workload": "keysight.kaidcb"
+          },
+          {
+            "needs": [
+              "OTG server address passed to snappi.api: 'host:port' for the default grpc transport, or 'https://host:port' with transport http.",
+              "Template for each rank's OTG port location over the endpoint fields {name}, {kind}, {control_address}, {port_id}, {fabric_ip}, {peer_ip}, e.g. '{control_address};{port_id}'."
+            ],
+            "workload": "otg.ccl"
+          }
+        ],
+        "origin": "shipped",
+        "platform": "physical-l2",
+        "rank": 21,
+        "recommended": false,
+        "scaffold": [
+          "--where",
+          "physical-l2",
+          "--endpoints",
+          "keysight-aresone"
+        ],
+        "title": "Real switches (L2 only) + keysight-aresone",
+        "value": "physical-l2+keysight-aresone",
+        "words": "Real switches (physical-l2) with a keysight-aresone chassis",
+        "workloads": [
+          "keysight.kaidcb",
+          "otg.ccl"
+        ]
+      },
+      {
+        "blurb": "A host whose NICs are cabled back to back; no switches.",
+        "creates": [
+          "spec",
+          "site"
+        ],
+        "description": "A host with NICs cabled back to back",
+        "endpoints": "nic-host",
+        "featured": false,
+        "fill_in": [
+          "the host's SSH address"
+        ],
+        "first_tests": [],
+        "origin": "shipped",
+        "platform": "nic-host",
+        "rank": 30,
+        "recommended": false,
+        "scaffold": [
+          "--where",
+          "nic-host",
+          "--endpoints",
+          "nic-host"
+        ],
+        "title": "One multi-NIC host",
+        "value": "nic-host+nic-host",
+        "words": "A host with NICs cabled back to back",
+        "workloads": []
+      }
+    ],
+    "templates": [
+      {
+        "description": "2- or 3-tier Clos fabric with optional super-spine layer",
+        "origin": "shipped",
+        "value": "clos"
+      },
+      {
+        "description": "Single-tier flat switch fabric with no spine layer",
+        "origin": "shipped",
+        "value": "flat"
+      },
+      {
+        "description": "Direct 2-host link with no switches",
+        "origin": "shipped",
+        "value": "point_to_point"
+      },
+      {
+        "description": "Rail-optimized topology for GPU clusters with multi-homed hosts",
+        "origin": "shipped",
+        "value": "rail_optimized"
+      }
+    ],
+    "workloads": [
+      {
+        "description": "OTG collective-communications benchmark (single collective) via snappi",
+        "origin": "plugin:fabricgym-otg",
+        "value": "ccl"
+      },
+      {
+        "description": "A short iperf3 flow between every ordered pair of hosts: who can reach whom, and at what speed",
+        "origin": "shipped",
+        "value": "connectivity"
+      },
+      {
+        "description": "Keysight DSE collective benchmark via direct gRPC (KAI DCBuilder)",
+        "origin": "plugin:fabricgym-kaidcb",
+        "value": "kaidcb"
+      },
+      {
+        "description": "iperf3 traffic in one of five patterns: pairs, bisection, incast, ring, all-to-all",
+        "origin": "shipped",
+        "value": "traffic"
+      }
+    ]
+  }
+}

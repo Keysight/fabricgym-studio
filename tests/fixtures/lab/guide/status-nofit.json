@@ -1,0 +1,129 @@
+{
+  "format": 2,
+  "lab_dir": "/labs/demo",
+  "pipelines": [
+    {
+      "fabric": "l2",
+      "site": "l2",
+      "platform": "nic-host",
+      "endpoint": "nic-host",
+      "bound": null,
+      "deployed": null,
+      "needs": [
+        {
+          "kind": "fabric-spec",
+          "path": "specs/l2.yaml",
+          "state": "present",
+          "reason": null,
+          "field": null,
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "site",
+          "path": "sites/l2.yaml",
+          "state": "present",
+          "reason": null,
+          "field": null,
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "platform",
+          "path": "platforms/nic-host.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "where",
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "site",
+          "path": "sites/l2.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "ssh_host",
+          "scaffold": null,
+          "why": null
+        }
+      ],
+      "steps": [
+        {
+          "id": "shape",
+          "state": "done",
+          "blocked_by": null,
+          "action": "scaffold",
+          "reason": null,
+          "does": "Choose what kind of lab this is; that writes its spec and, if it needs one, its site."
+        },
+        {
+          "id": "first-test",
+          "state": "next",
+          "blocked_by": null,
+          "action": null,
+          "reason": "no installed workload drives nic-host endpoints on nic-host",
+          "does": "Pick the workload the smoke test runs; each fitting one is listed with what it still needs."
+        },
+        {
+          "id": "details",
+          "state": "done",
+          "blocked_by": null,
+          "action": null,
+          "reason": null,
+          "does": "Fill in what the map marks missing or broken in sites/l2.yaml."
+        },
+        {
+          "id": "discover",
+          "state": "not-needed",
+          "blocked_by": null,
+          "action": null,
+          "reason": null,
+          "does": null
+        },
+        {
+          "id": "build",
+          "state": "blocked",
+          "blocked_by": "first-test",
+          "action": "producer",
+          "reason": "no bound file yet",
+          "does": "Build turns specs/l2.yaml and sites/l2.yaml into bound/l2@l2.yaml; nothing changes on the host yet."
+        },
+        {
+          "id": "deploy",
+          "state": "blocked",
+          "blocked_by": "first-test",
+          "action": "producer",
+          "reason": "not deployed yet",
+          "does": "Deploy sets up the host's NICs from bound/l2@l2.yaml and writes deployed/l2@l2.yaml."
+        },
+        {
+          "id": "smoke",
+          "state": "blocked",
+          "blocked_by": "first-test",
+          "action": "smoke",
+          "reason": "no smoke run yet",
+          "does": "Smoke Test runs the first test on the deployed lab; it passes when traffic flows."
+        }
+      ],
+      "first_test": [],
+      "smoke": null,
+      "lab_type": "nic-host+nic-host",
+      "lab_type_title": "One multi-NIC host"
+    }
+  ],
+  "edges": [
+    {
+      "from_path": "sites/l2.yaml",
+      "field": "where",
+      "to_path": "platforms/nic-host.yaml",
+      "to_entry": null,
+      "resolved": true
+    }
+  ],
+  "unpaired": [],
+  "no_lab_type": null,
+  "init_blockers": [
+    "the lab already has a lab type"
+  ],
+  "warnings": []
+}

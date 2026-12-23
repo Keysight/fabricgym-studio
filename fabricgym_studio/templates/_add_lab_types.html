@@ -1,0 +1,11 @@
+{#- The Add Lab dialog's lab-type choice (lab_routes.shapes): core's lab types as cards, or
+    why there are none. -#}
+{% import "_ui.html" as ui %}
+{% import "_lab_type_cards.html" as cards %}
+{% if failure %}
+<p class="form-help" role="status">The lab types could not be listed ({{ failure.command }}: {{ failure.message }}). The lab will be created without a spec or a site.</p>
+{% else %}
+{% call ui.form_row("What kind of lab?", help="Add creates the lab's directory and the files the chosen type needs.", el="fieldset") %}
+{{ cards.type_cards(types, "radio") }}
+{% endcall %}
+{% endif %}

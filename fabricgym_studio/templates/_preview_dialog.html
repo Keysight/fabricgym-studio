@@ -1,0 +1,81 @@
+{#- A bound file's rebuild preview: the file on
+    disk against the file Build would write, both handed to the diff view as JSON, and Accept,
+    which posts the pipeline's names and ``fingerprint`` of both texts to /accept. The server
+    takes the preview again and runs Build only if they are still the ones shown.
+
+    Context (lab_page_routes._preview_dialog): ``preview`` (a lab.preview.Preview, or none),
+    ``error`` (shown in place of the diff, and no Accept), ``note`` (PREVIEW_CHANGED or
+    ADOPTED_REFUSED, above a preview), ``adopted`` (the check says the file holds adopted L3
+    data), ``can_accept`` (editable, no error, a change to save) and ``editor_base`` (where
+    the editor bundle and its workers are served). The dialog element is the response's only
+    top-level element, as in _command_dialog.html.
+
+    The diff: lab.js loads the editor bundle on the first preview and mounts its diff view
+    on ``[data-preview-diff]`` from ``#preview-data`` (both texts, through tojson, so no file
+    text can close the script block); the banner after it says so if the bundle cannot load.
+    No changes, or an error, is said in its place, and Accept is not offered.
+
+    Adopted: ADOPTED_WARNING is shown inside the preview,
+    read-only or not. Where Accept is offered, it is first a plain Accept that saves nothing:
+    lab.js reveals the warning and, in its place, ADOPTED_BUTTON, the submit that carries
+    ``drop_adopted=1``, so saving takes a second press on a button that says so. After the
+    server refused an Accept without it (ADOPTED_REFUSED), both are shown at once. -#}
+{% import "_ui.html" as ui %}
+{% if error or not preview %}
+{%- set footer %}{{ ui.button("Close", attrs={"data-close-dialog": ""}) }}{% endset -%}
+{% call ui.dialog("The preview cannot be shown", icon="circle-x", footer=footer, attrs={"class": "command-dialog preview-dialog"}) %}
+  {% if note %}{% call ui.banner("warning") %}{{ note }}{% endcall %}{% endif %}
+  {% call ui.banner("danger") %}{{ error }}{% endcall %}
+{% endcall %}
+{% else %}
+{%- set p = preview.pipeline -%}
+{%- set icon = effects["local"][0] -%}
+{%- set ack_shown = not can_accept or note == adopted_refused -%}
+{%- set footer -%}
+{{ ui.button("Cancel", attrs={"data-close-dialog": ""}) }}
+{% if can_accept -%}
+<form class="preview-accept" hx-post="/labs/{{ lab.id }}/accept" hx-target="#command-output" hx-swap="innerHTML">
+  <input type="hidden" name="fabric" value="{{ p.fabric }}">
+  <input type="hidden" name="site" value="{{ p.site }}">
+  <input type="hidden" name="fingerprint" value="{{ preview.fingerprint }}">
+  {%- if adopted %}
+  <span class="accept-step" data-accept-step="first"{% if ack_shown %} hidden{% endif %}>
+  {{- ui.command_button("build", "Accept", "local", strength="solid", attrs={"data-reveal-adopted": ""}) -}}
+  </span>
+  <span class="accept-step" data-accept-step="ack"{% if not ack_shown %} hidden{% endif %}>
+  {{- ui.command_button("build", adopted_button, "local", strength="solid", attrs={"type": "submit", "name": "drop_adopted", "value": "1"}) -}}
+  </span>
+  {%- else %}
+  {{ ui.command_button("build", "Accept", "local", strength="solid", attrs={"type": "submit"}) }}
+  {%- endif %}
+</form>
+{%- endif %}
+{%- endset -%}
+{%- set status_value -%}
+{{ status_text.get(preview.status, "not checked") if preview.status else "not checked" }}
+{%- if preview.reason %} <span class="muted">({{ preview.reason }})</span>{% endif %}
+{%- endset -%}
+{%- set bound %}<code>{{ p.bound.rel }}</code>{% endset -%}
+{% call ui.dialog("Preview " ~ p.label ~ ": this " ~ writes_nothing, icon=icon, width="lg", band="local", footer=footer, attrs={"class": "command-dialog preview-dialog"}) %}
+  {% if note %}{% call ui.banner("warning") %}{{ note }}{% endcall %}{% endif %}
+  {% call ui.form_grid() %}{{ ui.kv_list([("Bound file", bound), ("Status", status_value)]) }}{% endcall %}
+  {% if preview.going_stale %}
+  <p>{{ going_stale }}</p>
+  <ul class="preview-going-stale">
+    {% for rel in preview.going_stale %}<li><code>{{ rel }}</code></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if adopted %}
+  {%- set warning_attrs = {"data-adopted-step": ""} -%}
+  {%- if not ack_shown %}{% set warning_attrs = dict(warning_attrs, hidden="") %}{% endif -%}
+  {% call ui.banner("warning", attrs=warning_attrs) %}{{ adopted_warning }}{% endcall %}
+  {% endif %}
+  {% if preview.disk == preview.rebuilt %}
+  <p>{{ no_changes }}</p>
+  {% else %}
+  <div class="preview-diff" data-preview-diff data-editor-base="{{ editor_base }}" data-editor-js="{{ asset['vendor/editor/editor.js'] }}" data-editor-css="{{ asset['vendor/editor/editor.css'] }}" role="group" aria-label="{{ p.bound.rel }} on disk against the rebuilt file"></div>
+  {% call ui.banner("danger", attrs={"data-preview-diff-failed": "", "hidden": ""}) %}The diff view could not be loaded. Reload the page to try again.{% endcall %}
+  <script type="application/json" id="preview-data">{{ {"disk": preview.disk, "rebuilt": preview.rebuilt} | tojson }}</script>
+  {% endif %}
+{% endcall %}
+{% endif %}

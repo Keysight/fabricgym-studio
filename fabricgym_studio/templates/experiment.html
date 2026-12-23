@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ experiment.name }} · {{ methodology_title }} · FabricGym results{% endblock %}
+{% block content %}
+{#- Runs outside the slots (no slot reads them, or the methodology is not installed): a flush
+    card of what they are about, then a table of them, each row a link to its run (RD3;
+    ui-refinement.md#results). -#}
+{% macro member_card(title, note, runs) -%}
+{% call ui.card(title=title, flush=true) %}
+  <p class="muted">{{ note }}</p>
+  {% call ui.table() %}
+    <thead><tr><th>Run</th><th>Started (UTC)</th><th>State</th></tr></thead>
+    <tbody>
+    {% for u in runs %}
+      <tr data-row-link><td><a href="/run/{{ u.m.run_id | urlencode }}" data-row-target>{{ u.m.run_id }}</a></td><td class="timestamp">{{ u.when }}</td><td>{{ ui.status_badge("run", u.m.state) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  {% endcall %}
+{% endcall %}
+{%- endmacro %}
+{%- set meta -%}
+{{ methodology_title }}{% if subtitle %} · {{ subtitle }}{% endif %}{% if start %} · started <span class="timestamp">{{ start }}</span>{% endif %}
+{%- endset -%}
+{#- Open Report is the header's primary action. Until the report can open, it is drawn
+    disabled with the reason beside it, tied to it as its description (as Compare Runs and its
+    hint are). A methodology that names no report has no Open Report at all, whatever the
+    experiment's status, since its report never opens. -#}
+{%- set actions -%}
+{% if installed %}
+  {%- if can_run %}{{ ui.button(run_label, variant="primary", type="submit", icon="play", disabled=run_active, attrs={"form": "run-form"}) }}{% endif %}
+  {%- if report_link %}{% set n = chosen | length %}{{ ui.link_button("Open Report", report_link, variant="primary", icon="external-link") }}<span class="muted">over {{ n }} run{{ "s" if n != 1 }}</span>
+  {%- elif not experiment.methodology.report %}<span class="muted">This methodology names no report.</span>
+  {%- else %}<span class="muted" id="report-hint">{% if not experiment.members %}No run yet.{% else %}The report opens once the experiment is complete: {{ experiment.status }} now.{% endif %}</span>
+  {{- ui.button("Open Report", variant="primary", icon="external-link", disabled=true, attrs={"aria-describedby": "report-hint"}) }}{% endif -%}
+{% endif %}
+{%- endset -%}
+{#- The header and the body redraw when the run ends (``experiment-changed``, from the task
+    panel's done_event or the reply to a Run), so the new slots, status and Open Report appear
+    without a reload. The output panel between them is outside both, so a redraw never
+    replaces the panel that fired it. The Run form is the header's, joined to its button by
+    ``form``. -#}
+<div id="experiment-head" hx-get="{{ redraw_url }}" hx-select="#experiment-head" hx-swap="outerHTML"
+  hx-trigger="experiment-changed from:body" hx-disinherit="*">
+{{ ui.page_header(experiment.name, badge=ui.status_badge("experiment", experiment.status), meta=meta, actions=actions if installed else none) }}
+{% if can_run %}<form id="run-form" method="post" action="{{ self_href }}/run" hx-post="{{ self_href }}/run" hx-target="#experiment-output" hx-swap="innerHTML">
+  <input type="hidden" name="name" value="{{ experiment.name }}">
+</form>{% endif %}
+</div>
+{#- What the record sets up (core's Experiment.setup), so the page says what Run runs: the
+    preset it came from, the target, the parameters and the impairments every run applies.
+    It reads above the run's output, as the process does (setup, run, slots), and folds
+    once the experiment has a run or one is under way (``setup_folded``); it redraws on
+    ``experiment-changed`` with the header and body, so it folds as Run starts. -#}
+<div id="experiment-setup" hx-get="{{ redraw_url }}" hx-select="#experiment-setup" hx-swap="outerHTML"
+  hx-trigger="experiment-changed from:body" hx-disinherit="*">
+{% if setup %}
+{%- set rows = [("Target", setup.target)] + setup.params -%}
+{%- if setup.impairments %}{% set lines %}{{ setup.impairments | join("<br>"|safe) }}{% endset %}{% set rows = rows + [("Impairments", lines)] %}{% endif -%}
+{%- if setup.run_args %}{% set rows = rows + [("Run arguments", setup.run_args)] %}{% endif -%}
+{% call ui.card(el="details", title="Setup", title_id="experiment-setup-title", attrs={} if setup_folded else {"open": ""}) %}
+<div class="card-body stack-sm">
+{% if setup.preset %}<p><strong>{{ setup.preset.title }}</strong>: {{ setup.preset.description }}</p>
+{% elif setup.preset_name %}<p>From the <code>{{ setup.preset_name }}</code> preset.</p>{% endif %}
+{{ ui.kv_list(rows) }}
+{% if setup.impairments %}<p class="form-help">Every run applies these impairments to {{ setup.target }} and removes them when it ends.</p>{% endif %}
+{#- Where the record is and, before the first run (core freezes it then), that it can be
+    changed: Edit Record opens it in the file editor, whose Save runs `experiment validate`. -#}
+{% if setup.path %}<p class="form-help">Record: <code>{{ setup.path }}</code>{% if setup.editable %}. It can be edited until the first run.{% endif %}</p>{% endif %}
+{% if edit_record %}<div>{{ ui.link_button("Edit Record", edit_record, size="sm") }}</div>{% endif %}
+</div>
+{% endcall %}
+{% endif %}
+</div>
+<div id="experiment-output" class="stack-sm" data-sticky-host>{% include "_experiment_output.html" %}</div>
+<div id="experiment-body" class="stack" hx-get="{{ redraw_url }}" hx-select="#experiment-body" hx-swap="outerHTML"
+  hx-trigger="experiment-changed from:body" hx-disinherit="*">
+{% if not installed %}
+{{ member_card("Methodology Not Installed", experiment.methodology_id ~ " is not installed here, so its slots and report are unknown. Its runs are listed below.", members) }}
+{% else %}
+{%- set n_runs, n_slots = experiment.members | length, slots | length -%}
+{%- if not has_choice and slots %}
+{#- No slot has two runs to choose between: the slots as a plain list, each with its run (or
+    "no run yet"), and no Apply Choices, which would have nothing to apply. -#}
+{% call ui.card(title="Slots") %}
+<div class="card-body stack-sm">
+<p class="muted">{{ n_runs }} run{{ "s" if n_runs != 1 }} in {{ n_slots }} slot{{ "s" if n_slots != 1 }}.</p>
+<ul class="slot-list">
+{% for s in slots %}<li>{{ s.slot.label }}:
+  {% for c in s.candidates %}<a href="/run/{{ c.m.run_id | urlencode }}">{{ c.m.run_id }}</a> <span class="muted">{{ c.when }} {{ c.m.state }}</span>{% endfor %}
+  {% for o in s.others %}<span class="muted"><a href="/run/{{ o.m.run_id | urlencode }}">{{ o.m.run_id }}</a> {{ o.m.state }}, not usable yet</span>{% endfor %}
+  {% if not s.candidates and not s.others %}<span class="muted">no run yet</span>{% endif %}</li>
+{% endfor %}
+</ul>
+</div>
+{% endcall %}
+{%- elif slots %}
+<p class="muted">{{ n_runs }} run{{ "s" if n_runs != 1 }} in {{ n_slots }} slot{{ "s" if n_slots != 1 }}. A pick slot uses one run (the newest by default); a combine slot uses every run you keep. Your choices live in this page's link.</p>
+{#- The slots table in its card, then Apply Choices (secondary) right-aligned under it. -#}
+<form method="get" action="{{ self_href }}" class="slot-form stack-sm">
+  <input type="hidden" name="apply" value="1">
+  {% call ui.card(title="Slots", flush=true) %}
+  {% call ui.table() %}
+    <thead><tr><th>Slot</th><th>Policy</th><th>Runs</th></tr></thead>
+    <tbody>
+    {% for s in slots %}
+      <tr>
+        <td>{{ s.slot.label }}</td>
+        <td>{{ ui.tag(s.slot.policy) }}</td>
+        <td>
+          {% for c in s.candidates %}
+          <label class="candidate">
+            {% if s.slot.policy == "pick" %}<input type="radio" name="pick-{{ s.slot.id }}" value="{{ c.m.run_id }}"{% if c.chosen %} checked{% endif %}>
+            {% else %}<input type="checkbox" name="keep" value="{{ c.m.run_id }}"{% if c.chosen %} checked{% endif %}>{% endif %}
+            <a href="/run/{{ c.m.run_id | urlencode }}">{{ c.m.run_id }}</a> <span class="muted">{{ c.when }} {{ c.m.state }}</span>
+          </label>
+          {% endfor %}
+          {% for o in s.others %}<span class="candidate muted"><a href="/run/{{ o.m.run_id | urlencode }}">{{ o.m.run_id }}</a> {{ o.m.state }}, not usable yet</span>{% endfor %}
+          {% if not s.candidates and not s.others %}<span class="muted">planned, no run yet</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  {% endcall %}
+  {% endcall %}
+  <div class="slot-form-actions">{{ ui.button("Apply Choices", type="submit") }}</div>
+</form>
+{% endif %}
+{% if unslotted %}
+{{ member_card("Runs in No Slot", "Part of this experiment, but no slot of it reads them.", unslotted) }}
+{% endif %}
+{% endif %}
+</div>
+{% endblock %}

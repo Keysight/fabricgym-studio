@@ -1,0 +1,237 @@
+{
+  "format": 2,
+  "lab_dir": "/labs/demo",
+  "pipelines": [
+    {
+      "fabric": "tg1",
+      "site": "tg1",
+      "platform": "physical-l2",
+      "endpoint": "keysight-aresone",
+      "bound": null,
+      "deployed": null,
+      "needs": [
+        {
+          "kind": "fabric-spec",
+          "path": "specs/tg1.yaml",
+          "state": "present",
+          "reason": null,
+          "field": null,
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "site",
+          "path": "sites/tg1.yaml",
+          "state": "present",
+          "reason": null,
+          "field": null,
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "platform",
+          "path": "platforms/physical-l2.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "where",
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "credentials",
+          "path": "credentials/tg1.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "credentials",
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "credentials",
+          "path": "credentials/tg1.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "inventory/credentials",
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "credentials",
+          "path": "credentials/tg1.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "inventory/chassis/credentials",
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "site",
+          "path": "sites/tg1.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "inventory",
+          "scaffold": null,
+          "why": null
+        },
+        {
+          "kind": "site",
+          "path": "sites/tg1.yaml",
+          "state": "present",
+          "reason": null,
+          "field": "inventory/chassis/host",
+          "scaffold": null,
+          "why": null
+        }
+      ],
+      "steps": [
+        {
+          "id": "shape",
+          "state": "done",
+          "blocked_by": null,
+          "action": "scaffold",
+          "reason": null,
+          "does": "Choose what kind of lab this is; that writes its spec and, if it needs one, its site."
+        },
+        {
+          "id": "first-test",
+          "state": "done",
+          "blocked_by": null,
+          "action": null,
+          "reason": null,
+          "does": "Pick the workload the smoke test runs; each fitting one is listed with what it still needs."
+        },
+        {
+          "id": "details",
+          "state": "done",
+          "blocked_by": null,
+          "action": null,
+          "reason": null,
+          "does": "Fill in what the map marks missing or broken in sites/tg1.yaml."
+        },
+        {
+          "id": "discover",
+          "state": "next",
+          "blocked_by": null,
+          "action": "producer",
+          "reason": "no discovered file yet",
+          "does": "Discover reads the switches sites/tg1.yaml names and writes sites/tg1.discovered.yaml."
+        },
+        {
+          "id": "build",
+          "state": "blocked",
+          "blocked_by": "discover",
+          "action": "producer",
+          "reason": "no bound file yet",
+          "does": "Build turns specs/tg1.yaml and sites/tg1.yaml into bound/tg1@tg1.yaml, the switch configs; nothing is pushed yet."
+        },
+        {
+          "id": "deploy",
+          "state": "blocked",
+          "blocked_by": "discover",
+          "action": "producer",
+          "reason": "not deployed yet",
+          "does": "Deploy pushes bound/tg1@tg1.yaml to the switches and writes deployed/tg1@tg1.yaml."
+        },
+        {
+          "id": "smoke",
+          "state": "blocked",
+          "blocked_by": "discover",
+          "action": "smoke",
+          "reason": "no smoke run yet",
+          "does": "Smoke Test runs otg.ccl on the deployed lab; it passes when traffic flows."
+        }
+      ],
+      "first_test": [
+        {
+          "workload": "keysight.kaidcb",
+          "plugin": "fabricgym-kaidcb",
+          "declared_drives": true,
+          "has_smoke": true,
+          "ready": false,
+          "missing": [
+            {
+              "kind": "site",
+              "path": "sites/tg1.yaml",
+              "state": "missing",
+              "reason": "missing",
+              "field": "plugins/kaidcb/controller",
+              "scaffold": null,
+              "why": null
+            },
+            {
+              "kind": "site",
+              "path": "sites/tg1.yaml",
+              "state": "missing",
+              "reason": "missing",
+              "field": "plugins/kaidcb/storage",
+              "scaffold": null,
+              "why": null
+            }
+          ],
+          "smoke_argv": null
+        },
+        {
+          "workload": "otg.ccl",
+          "plugin": "fabricgym-otg",
+          "declared_drives": true,
+          "has_smoke": true,
+          "ready": true,
+          "missing": [],
+          "smoke_argv": [
+            "run",
+            "ccl",
+            "-t",
+            "/labs/demo/fabric/deployed/tg1@tg1.yaml",
+            "--sizes",
+            "512MB",
+            "--iteration",
+            "2",
+            "--timeout-s",
+            "900",
+            "--tags",
+            "smoke=true"
+          ]
+        }
+      ],
+      "smoke": null,
+      "lab_type": "physical-l2+keysight-aresone",
+      "lab_type_title": "Real switches (L2 only) + keysight-aresone"
+    }
+  ],
+  "edges": [
+    {
+      "from_path": "sites/tg1.yaml",
+      "field": "credentials",
+      "to_path": "credentials/tg1.yaml",
+      "to_entry": null,
+      "resolved": true
+    },
+    {
+      "from_path": "sites/tg1.yaml",
+      "field": "inventory/chassis/credentials",
+      "to_path": "credentials/tg1.yaml",
+      "to_entry": "admin",
+      "resolved": true
+    },
+    {
+      "from_path": "sites/tg1.yaml",
+      "field": "inventory/credentials",
+      "to_path": "credentials/tg1.yaml",
+      "to_entry": "admin",
+      "resolved": true
+    },
+    {
+      "from_path": "sites/tg1.yaml",
+      "field": "where",
+      "to_path": "platforms/physical-l2.yaml",
+      "to_entry": null,
+      "resolved": true
+    }
+  ],
+  "unpaired": [],
+  "no_lab_type": null,
+  "init_blockers": [
+    "the lab already has a lab type"
+  ],
+  "warnings": []
+}

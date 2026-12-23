@@ -1,0 +1,14 @@
+{#- The installation's configuration files, one row each, the path its link (app.js follows
+    it on a click anywhere in the row), tagged where the file is not there yet. -#}
+{% import "_ui.html" as ui %}
+<section id="installation" class="section">
+  {{ ui.section_header("Installation") }}
+  {% call ui.card(flush=true) %}
+  <ul class="card-rows">
+    {%- for f in installation_files %}
+    <li data-row-link><a href="{{ f.href }}" data-row-target><code>{{ f.path }}</code></a>
+      {%- if not f.exists %}{{ ui.tag("Not created yet") }}{% endif %}</li>
+    {%- endfor %}
+  </ul>
+  {% endcall %}
+</section>

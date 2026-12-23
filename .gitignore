@@ -1,0 +1,15 @@
+.dev-link-active
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# uv lockfile: the dev-link source (sibling path) is not portable. Re-enable
+# committing once fabricgym is published to a registry and the override is dropped.
+uv.lock
+.coverage

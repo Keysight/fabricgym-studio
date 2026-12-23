@@ -1,0 +1,33 @@
+{% import "_ui.html" as ui %}
+{% from "_tree.html" import tree %}
+<div class="file-view stack-sm">
+<nav class="file-crumbs" aria-label="File path">{% for label, href in fv.crumbs %}{% if not loop.first %}<span class="sep" aria-hidden="true">/</span>{% endif %}{% if href %}<a href="{{ href }}">{{ label }}</a>{% elif loop.last %}<span class="file-crumb-current" aria-current="page">{{ label }}</span>{% else %}<span>{{ label }}</span>{% endif %}{% endfor %}</nav>
+<div class="file-toolbar">
+  {% if fv.can_switch %}{{ ui.segmented([{"value": "tree", "label": "Tree", "href": "?view=tree"}, {"value": "text", "label": "Text", "href": "?view=text"}], fv.view, "File view") }}{% endif %}
+  <span class="muted" data-size>{{ fv.size | human_size }}</span>
+  <div class="file-toolbar-end" data-toolbar-end>
+  {%- if fv.trees %}{{ ui.button("Expand All", variant="quiet", size="sm", icon="chevron-down", attrs={"data-tree-toggle": "open"}) }}
+  {{ ui.button("Collapse All", variant="quiet", size="sm", icon="chevron-up", attrs={"data-tree-toggle": "close"}) }}{% endif %}
+  {{ ui.link_button("Raw", fv.links.raw(fv.path), variant="quiet", size="sm", icon="code") }}
+  {{ ui.link_button("Download", fv.links.download(fv.path), variant="quiet", size="sm", icon="download") -}}
+  </div>
+</div>
+{% for notice in fv.notices %}{{ ui.banner("warning", title=notice) }}
+{% endfor %}
+{% if fv.trees %}
+{% for label, node in fv.trees %}<div class="file-tree">{% if label %}<div class="muted">{{ label }}</div>{% endif %}{{ tree(node) }}</div>
+{% endfor %}
+{% elif fv.text %}
+{% if fv.text.truncated %}<p class="muted">Showing the first {{ fv.text.shown_bytes | human_size }} of {{ fv.text.total_bytes | human_size }}.</p>{% endif %}
+<pre class="file-text"><code>{% for line in fv.text.lines %}<span class="ln">{{ line }}</span>
+{% endfor %}</code></pre>
+{% elif fv.table %}
+{% call ui.table(attrs={"class": "sortable"}) %}<thead><tr>{% for name, type in fv.table.columns %}{{ ui.sort_header(name, loop.index0, sub=type) }}{% endfor %}</tr></thead>
+<tbody>{% for row in fv.table.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>{% endcall %}
+<p class="muted">Showing {{ fv.table.rows | length }}{% if fv.table.total_rows is not none %} of {{ fv.table.total_rows }}{% endif %} rows</p>
+{% elif fv.kind == "html" %}
+<p>HTML files are not shown inline. <a href="{{ fv.links.raw(fv.path) }}">Open the raw file</a>.</p>
+{% elif fv.kind == "binary" %}
+<p class="muted">This file is not shown inline ({{ fv.size | human_size }}). <a href="{{ fv.links.download(fv.path) }}">Download</a> it.</p>
+{% endif %}
+</div>
